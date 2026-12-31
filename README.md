@@ -14,11 +14,11 @@ Yap is a social media web application built with Next.js, React, Redux Toolkit, 
 
 ## Stack
 
-- Next.js (App Router) and React with TypeScript
+- Next.js (App Router) and React with React Compiler and TypeScript
 - Redux Toolkit and React Redux for auth and post state
 - Formik and Yup for form handling and validation
 - Axios for HTTP requests
-- shadcn/ui, Radix UI, Lucide React, and Tailwind CSS for the interface
+- shadcn/ui, Radix UI, Lucide React, and Tailwind CSS v4 for the interface
 
 ## Backend API
 
