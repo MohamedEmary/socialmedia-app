@@ -56,10 +56,7 @@ describe("PostsSlice", () => {
       url: "https://linked-posts.routemisr.com/posts?limit=10",
       headers: { token: "tok-1" },
     });
-    expect(store.getState().posts.allPosts?.map((p) => p.id)).toEqual([
-      "post-2",
-      "post-1",
-    ]);
+    expect(store.getState().posts.allPosts?.map((p) => p.id)).toEqual(["post-2", "post-1"]);
 
     requestMock.mockRejectedValueOnce(new Error("boom"));
     await store.dispatch(getPosts(25));
@@ -79,10 +76,7 @@ describe("PostsSlice", () => {
       url: "https://linked-posts.routemisr.com/users/user-1/posts?limit=25",
       headers: { token: "tok-1" },
     });
-    expect(store.getState().posts.myPosts?.map((p) => p.id)).toEqual([
-      "post-2",
-      "post-1",
-    ]);
+    expect(store.getState().posts.myPosts?.map((p) => p.id)).toEqual(["post-2", "post-1"]);
 
     requestMock.mockRejectedValueOnce(new Error("boom"));
     await store.dispatch(getMyPosts({ id: "user-1", limit: 5 }));
@@ -130,9 +124,7 @@ describe("PostsSlice", () => {
       data: { message: "success", comments: mockPost.comments },
     });
     const store = makeStore();
-    const res = await store.dispatch(
-      addComment({ content: "Nice post", post: "post-1" })
-    );
+    const res = await store.dispatch(addComment({ content: "Nice post", post: "post-1" }));
     expect(requestMock).toHaveBeenCalledWith({
       method: "post",
       url: "https://linked-posts.routemisr.com/comments",

@@ -12,9 +12,7 @@ function Page({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const dispatch = useDispatch<typeof reduxStore.dispatch>();
 
-  const post: PostType | null = useSelector(
-    (state: RootState) => state.posts.singlePost
-  );
+  const post: PostType | null = useSelector((state: RootState) => state.posts.singlePost);
 
   const isAuth = useSelector((state: RootState) => state.auth.isAuth);
   const router = useRouter();
@@ -31,13 +29,7 @@ function Page({ params }: { params: Promise<{ id: string }> }) {
   }, [dispatch, id, isAuth, router, post?.id]);
 
   return (
-    <>
-      {post ? (
-        <Post post={post} showAllComments={true} />
-      ) : (
-        <PostSkeleton commentCount={3} />
-      )}
-    </>
+    <>{post ? <Post post={post} showAllComments={true} /> : <PostSkeleton commentCount={3} />}</>
   );
 }
 

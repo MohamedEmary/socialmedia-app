@@ -66,7 +66,7 @@ pnpm dev
 - `pnpm dev`: start the Next.js development server
 - `pnpm build`: build the production bundle
 - `pnpm start`: run the production build locally
-- `pnpm lint`: run ESLint
+- `pnpm lint`: run Oxlint with type-aware checks
 - `pnpm typecheck`: run `tsc --noEmit`
-- `pnpm format`: format files with Prettier
-- `pnpm format:check`: check formatting with Prettier
+- `pnpm format`: format files with Oxfmt
+- `pnpm format:check`: check formatting with Oxfmt

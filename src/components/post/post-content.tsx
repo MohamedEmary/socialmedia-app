@@ -13,13 +13,7 @@ interface PostContentProps {
   onCancel: () => void;
 }
 
-export default function PostContent({
-  body,
-  image,
-  editing,
-  onSave,
-  onCancel,
-}: PostContentProps) {
+export default function PostContent({ body, image, editing, onSave, onCancel }: PostContentProps) {
   const [editedBody, setEditedBody] = useState(body);
   const [editedImage, setEditedImage] = useState<File | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -33,11 +27,7 @@ export default function PostContent({
   if (editing) {
     return (
       <CardContent className="space-y-4">
-        <Textarea
-          value={editedBody}
-          onChange={(e) => setEditedBody(e.target.value)}
-          rows={4}
-        />
+        <Textarea value={editedBody} onChange={(e) => setEditedBody(e.target.value)} rows={4} />
         <div className="space-y-2">
           {image && (
             <div className="relative w-full h-64">
@@ -51,10 +41,7 @@ export default function PostContent({
             </div>
           )}
           <div className="flex items-center gap-2">
-            <Button
-              onClick={() => fileInputRef.current?.click()}
-              variant="outline"
-            >
+            <Button onClick={() => fileInputRef.current?.click()} variant="outline">
               <ImagePlus className="h-4 w-4 mr-2" />
               Change Image
             </Button>
@@ -65,9 +52,7 @@ export default function PostContent({
               className="hidden"
               accept="image/*"
             />
-            {editedImage && (
-              <span className="text-sm text-gray-500">New image selected</span>
-            )}
+            {editedImage && <span className="text-sm text-gray-500">New image selected</span>}
           </div>
         </div>
         <div className="flex justify-end gap-2">

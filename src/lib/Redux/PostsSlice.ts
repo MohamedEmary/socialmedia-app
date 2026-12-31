@@ -57,25 +57,22 @@ export const getSinglePost = createAsyncThunk(
   }
 );
 
-export const getMyData = createAsyncThunk(
-  "posts/getMyData",
-  async (_, { getState }) => {
-    const token = (getState() as RootState).auth.userToken;
-    const config = {
-      url: `https://linked-posts.routemisr.com/users/profile-data`,
-      headers: {
-        token: token,
-      },
-    };
+export const getMyData = createAsyncThunk("posts/getMyData", async (_, { getState }) => {
+  const token = (getState() as RootState).auth.userToken;
+  const config = {
+    url: `https://linked-posts.routemisr.com/users/profile-data`,
+    headers: {
+      token: token,
+    },
+  };
 
-    return axios
-      .request(config)
-      .then((response) => response.data as myInfo)
-      .catch((error) => {
-        throw error;
-      });
-  }
-);
+  return axios
+    .request(config)
+    .then((response) => response.data as myInfo)
+    .catch((error) => {
+      throw error;
+    });
+});
 
 export const getMyPosts = createAsyncThunk(
   "posts/getMyPosts",

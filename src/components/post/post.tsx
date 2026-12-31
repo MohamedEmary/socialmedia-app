@@ -17,11 +17,7 @@ interface PostProps {
   onPostDeleted?: () => void;
 }
 
-export default function Post({
-  post,
-  showAllComments = false,
-  onPostDeleted,
-}: PostProps) {
+export default function Post({ post, showAllComments = false, onPostDeleted }: PostProps) {
   const [editingPost, setEditingPost] = useState(false);
   const [postBody, setPostBody] = useState(post.body);
   const [postImage, setPostImage] = useState(post.image);

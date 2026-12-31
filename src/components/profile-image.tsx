@@ -27,8 +27,7 @@ export default function ProfileImage({ src, alt }: ProfileImageProps) {
       method: "put",
       url: "https://linked-posts.routemisr.com/users/upload-photo",
       headers: {
-        token:
-          typeof window !== "undefined" ? localStorage.getItem("token") : null,
+        token: typeof window !== "undefined" ? localStorage.getItem("token") : null,
       },
       data: data,
     };
