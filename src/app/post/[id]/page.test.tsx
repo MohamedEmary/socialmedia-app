@@ -1,5 +1,6 @@
+import { Suspense } from "react";
 import { describe, expect, it, vi, beforeEach } from "vitest";
-import { screen, waitFor } from "@testing-library/react";
+import { act, screen, waitFor } from "@testing-library/react";
 import axios from "axios";
 import Page from "./page";
 import { mockPost, renderWithStore } from "@/test/test-utils";
@@ -31,17 +32,26 @@ describe("Single post page", () => {
     requestMock.mockReset();
   });
 
-  it("redirects to /login and renders skeleton when unauthenticated", () => {
-    const { container } = renderWithStore(<Page params={{ id: "post-1" }} />, {
-      preloadedState: {
-        auth: {
-          userData: null,
-          userToken: null,
-          isAuth: false,
-          isError: false,
-          isLoading: false,
-        },
-      },
+  it("redirects to /login and renders skeleton when unauthenticated", async () => {
+    let container!: HTMLElement;
+    await act(async () => {
+      const rendered = renderWithStore(
+        <Suspense fallback={null}>
+          <Page params={Promise.resolve({ id: "post-1" })} />
+        </Suspense>,
+        {
+          preloadedState: {
+            auth: {
+              userData: null,
+              userToken: null,
+              isAuth: false,
+              isError: false,
+              isLoading: false,
+            },
+          },
+        }
+      );
+      container = rendered.container;
     });
     expect(replaceMock).toHaveBeenCalledWith("/login");
     expect(container.querySelectorAll(".h-8.w-8.rounded-full")).toHaveLength(3);
@@ -52,26 +62,33 @@ describe("Single post page", () => {
       data: { message: "success", post: mockPost },
     });
 
-    renderWithStore(<Page params={{ id: "post-1" }} />, {
-      preloadedState: {
-        auth: {
-          userData: null,
-          userToken: "tok",
-          isAuth: true,
-          isError: false,
-          isLoading: false,
-        },
-        posts: {
-          allPosts: null,
-          myPosts: null,
-          isLoading: false,
-          isError: false,
-          postComments: null,
-          singlePost: { ...mockPost, id: "stale-post" },
-          myInfo: null,
-          myId: null,
-        },
-      },
+    await act(async () => {
+      renderWithStore(
+        <Suspense fallback={null}>
+          <Page params={Promise.resolve({ id: "post-1" })} />
+        </Suspense>,
+        {
+          preloadedState: {
+            auth: {
+              userData: null,
+              userToken: "tok",
+              isAuth: true,
+              isError: false,
+              isLoading: false,
+            },
+            posts: {
+              allPosts: null,
+              myPosts: null,
+              isLoading: false,
+              isError: false,
+              postComments: null,
+              singlePost: { ...mockPost, id: "stale-post" },
+              myInfo: null,
+              myId: null,
+            },
+          },
+        }
+      );
     });
 
     await waitFor(() => {
