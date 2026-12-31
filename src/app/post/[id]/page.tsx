@@ -4,11 +4,12 @@ import Post from "@/components/post/post";
 import { PostSkeleton } from "@/components/post-skeleton";
 import { getSinglePost, resetSinglePost } from "@/lib/Redux/PostsSlice";
 import reduxStore, { RootState } from "@/lib/Redux/ReduxStore";
-import { useEffect } from "react";
+import { use, useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { useRouter } from "next/navigation";
 
-function Page({ params: { id } }: { params: { id: string } }) {
+function Page({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = use(params);
   const dispatch = useDispatch<typeof reduxStore.dispatch>();
 
   const post: PostType | null = useSelector(

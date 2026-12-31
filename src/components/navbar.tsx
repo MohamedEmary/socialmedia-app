@@ -14,7 +14,7 @@ import {
 import Image from "next/image";
 import logo from "../assets/logo.png";
 import { ModeToggle } from "./ui/dark-toggle";
-import { useEffect, useState } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import reduxStore, { RootState } from "@/lib/Redux/ReduxStore";
 import { getMyData } from "@/lib/Redux/PostsSlice";
@@ -26,7 +26,11 @@ export function Navbar() {
   const isAuth = useSelector((state: RootState) => state.auth.isAuth);
   const myInfo = useSelector((state: RootState) => state.posts.myInfo);
   const currentPath = usePathname();
-  const [isMounted, setIsMounted] = useState(false);
+  const isMounted = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false
+  );
 
   const handleLogout = () => {
     dispatch(clearUserData());
@@ -37,10 +41,6 @@ export function Navbar() {
       dispatch(getMyData());
     }
   }, [isAuth, dispatch]);
-
-  useEffect(() => {
-    setIsMounted(true);
-  }, []);
 
   if (!isMounted) {
     return null;
