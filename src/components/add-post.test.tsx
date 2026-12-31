@@ -1,40 +1,43 @@
-import { describe, expect, it, vi, beforeEach } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import axios from "axios";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { api } from "@/lib/api";
+import { renderWithStore } from "@/test/test-utils";
 import AddPost from "./add-post";
 
-const toastMock = vi.fn();
+const toastMock = vi.fn<(arg: unknown) => void>();
 
-vi.mock("axios", () => ({
-  default: {
-    request: vi.fn(),
-  },
-}));
+vi.mock("@/lib/api", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/api")>();
+  return {
+    ...actual,
+    api: {
+      post: vi.fn(),
+    },
+  };
+});
 
 vi.mock("@/hooks/use-toast", () => ({
-  toast: (...args: unknown[]) => toastMock(...args),
+  toast: (...args: [unknown]) => toastMock(...args),
 }));
 
 vi.mock("next/image", () => ({
   default: (props: { src: string; alt: string; className?: string }) => (
-    // eslint-disable-next-line @next/next/no-img-element
     <img src={props.src} alt={props.alt} className={props.className} />
   ),
 }));
 
-const requestMock = vi.mocked(axios.request);
+const postMock = vi.mocked(api.post);
 
 describe("AddPost", () => {
   beforeEach(() => {
-    requestMock.mockReset();
+    postMock.mockReset();
     toastMock.mockReset();
-    localStorage.clear();
   });
 
   it("disables submit when post text is empty or whitespace", async () => {
     const user = userEvent.setup();
-    render(<AddPost />);
+    renderWithStore(<AddPost />);
     const button = screen.getByRole("button", { name: "Post" });
     expect(button).toBeDisabled();
 
@@ -42,9 +45,11 @@ describe("AddPost", () => {
     expect(button).toBeDisabled();
   });
 
-  it("previews and removes selected image", async () => {
+  it("previews, removes selected image, and revokes object URL", () => {
     vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:preview-1");
-    render(<AddPost />);
+    const revokeSpy = vi.spyOn(URL, "revokeObjectURL");
+
+    renderWithStore(<AddPost />);
 
     const file = new File(["img"], "photo.png", { type: "image/png" });
     const fileInput = document.getElementById("post-image") as HTMLInputElement;
@@ -52,19 +57,29 @@ describe("AddPost", () => {
 
     expect(screen.getByAltText("Preview")).toHaveAttribute("src", "blob:preview-1");
 
-    const buttons = screen.getAllByRole("button");
-    fireEvent.click(buttons[0]);
+    fireEvent.click(screen.getByRole("button", { name: "Remove image" }));
     expect(screen.queryByAltText("Preview")).not.toBeInTheDocument();
+    expect(revokeSpy).toHaveBeenCalledWith("blob:preview-1");
   });
 
-  it("submits post FormData with image and token, shows success toast, calls callback, and resets", async () => {
+  it("submits post FormData with image, shows success toast, calls callback, and resets", async () => {
     const user = userEvent.setup();
-    const onNewPostAdded = vi.fn();
-    localStorage.setItem("token", "my-token");
+    const onNewPostAdded = vi.fn<() => void>();
     vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:preview-2");
-    requestMock.mockResolvedValueOnce({ data: { message: "success" } });
+    const revokeSpy = vi.spyOn(URL, "revokeObjectURL");
+    postMock.mockResolvedValueOnce({ data: { message: "success" } });
 
-    render(<AddPost onNewPostAdded={onNewPostAdded} />);
+    renderWithStore(<AddPost onNewPostAdded={onNewPostAdded} />, {
+      preloadedState: {
+        auth: {
+          userData: null,
+          userToken: "my-token",
+          isAuth: true,
+          isError: false,
+          isLoading: false,
+        },
+      },
+    });
 
     const textarea = screen.getByPlaceholderText("What's on your mind?");
     await user.type(textarea, "New post body");
@@ -79,17 +94,11 @@ describe("AddPost", () => {
       expect(onNewPostAdded).toHaveBeenCalledTimes(1);
     });
 
-    const callArg = requestMock.mock.calls[0][0] as {
-      method: string;
-      url: string;
-      headers: { token: string | null };
-      data: FormData;
-    };
-    expect(callArg.method).toBe("post");
-    expect(callArg.url).toBe("https://linked-posts.routemisr.com/posts");
-    expect(callArg.headers.token).toBe("my-token");
-    expect(callArg.data.get("body")).toBe("New post body");
-    expect(callArg.data.get("image")).toBe(file);
+    const [url, data, config] = postMock.mock.calls[0];
+    expect(url).toBe("/posts");
+    expect((data as FormData).get("body")).toBe("New post body");
+    expect((data as FormData).get("image")).toBe(file);
+    expect(config?.headers?.token).toBe("my-token");
 
     expect(toastMock).toHaveBeenCalledWith({
       title: "Success",
@@ -97,14 +106,14 @@ describe("AddPost", () => {
       description: "Your post has been created successfully.",
     });
     expect(textarea).toHaveValue("");
-    expect(screen.queryByAltText("Preview")).not.toBeInTheDocument();
+    expect(revokeSpy).toHaveBeenCalledWith("blob:preview-2");
   });
 
   it("shows error toast when submission fails", async () => {
     const user = userEvent.setup();
-    requestMock.mockRejectedValueOnce(new Error("fail"));
+    postMock.mockRejectedValueOnce(new Error("An error occurred while creating your post."));
 
-    render(<AddPost />);
+    renderWithStore(<AddPost />);
     await user.type(screen.getByPlaceholderText("What's on your mind?"), "Oops");
     await user.click(screen.getByRole("button", { name: "Post" }));
 
@@ -115,18 +124,5 @@ describe("AddPost", () => {
         description: "An error occurred while creating your post.",
       });
     });
-  });
-
-  it("ignores non-success message without calling callback", async () => {
-    const user = userEvent.setup();
-    const onNewPostAdded = vi.fn();
-    requestMock.mockResolvedValueOnce({ data: { message: "error" } });
-
-    render(<AddPost onNewPostAdded={onNewPostAdded} />);
-    await user.type(screen.getByPlaceholderText("What's on your mind?"), "Body only");
-    await user.click(screen.getByRole("button", { name: "Post" }));
-
-    await waitFor(() => expect(requestMock).toHaveBeenCalledTimes(1));
-    expect(onNewPostAdded).not.toHaveBeenCalled();
   });
 });

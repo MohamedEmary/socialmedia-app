@@ -1,9 +1,9 @@
-import React, { useState, useRef } from "react";
-import { CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
-import { ImagePlus } from "lucide-react";
+import React, { useRef, useState } from "react";
 import Image from "next/image";
+import { ImagePlus } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { CardContent } from "@/components/ui/card";
+import { Textarea } from "@/components/ui/textarea";
 
 interface PostContentProps {
   body: string;
@@ -19,8 +19,9 @@ export default function PostContent({ body, image, editing, onSave, onCancel }: 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files[0]) {
-      setEditedImage(e.target.files[0]);
+    const file = e.target.files?.[0];
+    if (file) {
+      setEditedImage(file);
     }
   };
 
@@ -34,9 +35,8 @@ export default function PostContent({ body, image, editing, onSave, onCancel }: 
               <Image
                 src={image}
                 alt="Current post image"
-                layout="fill"
-                objectFit="cover"
-                className="rounded-lg"
+                fill
+                className="rounded-lg object-cover"
               />
             </div>
           )}

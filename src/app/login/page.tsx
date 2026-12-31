@@ -1,75 +1,72 @@
 "use client";
-import { useEffect, useState } from "react";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { useFormik } from "formik";
+import { AtSign, Loader2, Lock, LogIn, User } from "lucide-react";
 import * as yup from "yup";
-import { AtSign, Lock, LogIn, User, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { login } from "@/lib/Redux/AuthSlice";
-import { useDispatch, useSelector } from "react-redux";
-import { loginData } from "../types/auth.types";
-import reduxStore, { RootState } from "@/lib/Redux/ReduxStore";
-import { useRouter } from "next/navigation";
+import { useAuthGuard } from "@/hooks/use-auth-guard";
 import { toast } from "@/hooks/use-toast";
+import { demoLogin, login } from "@/lib/Redux/AuthSlice";
+import { useAppDispatch } from "@/lib/Redux/ReduxStore";
+import { loginData } from "../types/auth.types";
+
+const loginSchema = yup.object().shape({
+  email: yup.string().email("Invalid Email Address").required("Email is required"),
+  password: yup.string().required("Password is required"),
+});
 
 export default function Page() {
   const [isLoading, setIsLoading] = useState(false);
-
-  const schema = yup.object().shape({
-    email: yup.string().email("Invalid Email Address").required("Email is required"),
-    password: yup.string().required("Password is required"),
-  });
-
-  const dispatch = useDispatch<typeof reduxStore.dispatch>();
+  const dispatch = useAppDispatch();
   const router = useRouter();
+  useAuthGuard("guest");
 
-  const initialValues: loginData = {
-    email: "",
-    password: "",
-  };
-
-  const handleLogin = (values: loginData) => {
+  const handleLogin = async (values: loginData) => {
     setIsLoading(true);
-    dispatch(login(values)).then((msg) => {
-      const message: string = msg.payload.message;
-      setIsLoading(false);
-      if (message === "success") {
-        router.push("/");
-      } else {
-        toast({
-          variant: "destructive",
-          title: "Error",
-          description: "incorrect email or password",
-        });
-      }
+    const result = await dispatch(login(values));
+    setIsLoading(false);
+
+    if (login.fulfilled.match(result)) {
+      router.push("/");
+      return;
+    }
+
+    toast({
+      variant: "destructive",
+      title: "Error",
+      description: result.payload || "incorrect email or password",
     });
   };
 
   const handleDemoLogin = async () => {
-    const values: loginData = {
-      email: "demo@demo.com",
-      password: "B*i29#^^jF%bJ9qaILi4",
-    };
-    handleLogin(values);
+    setIsLoading(true);
+    const result = await dispatch(demoLogin());
+    setIsLoading(false);
+
+    if (demoLogin.fulfilled.match(result)) {
+      router.push("/");
+      return;
+    }
+
+    toast({
+      variant: "destructive",
+      title: "Error",
+      description: result.payload || "Demo login is unavailable",
+    });
   };
 
-  const formik = useFormik({
-    initialValues: initialValues,
-    validationSchema: schema,
+  const formik = useFormik<loginData>({
+    initialValues: { email: "", password: "" },
+    validationSchema: loginSchema,
     onSubmit: (values) => {
-      handleLogin(values);
+      void handleLogin(values);
     },
   });
-
-  const isAuth = useSelector((state: RootState) => state.auth.isAuth);
-
-  useEffect(() => {
-    if (isAuth) {
-      router.replace("/");
-    }
-  }, [isAuth, router]);
 
   return (
     <Card className="w-full sm:w-[400px] mx-auto md:mt-32">
@@ -135,7 +132,7 @@ export default function Page() {
           </Button>
           <Button
             type="button"
-            onClick={handleDemoLogin}
+            onClick={() => void handleDemoLogin()}
             className="w-full"
             variant="outline"
             disabled={isLoading}

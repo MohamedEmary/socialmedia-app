@@ -1,15 +1,14 @@
 "use client";
 
-import { useState } from "react";
-import { Card } from "@/components/ui/card";
+import { useEffect, useState } from "react";
 import { Post as PostType } from "@/app/types/post.types";
-import PostHeader from "./post-header";
-import PostContent from "./post-content";
-import CommentSection from "./comment-section";
-import axios from "axios";
+import { Card } from "@/components/ui/card";
 import { toast } from "@/hooks/use-toast";
-import { RootState } from "@/lib/Redux/ReduxStore";
-import { useSelector } from "react-redux";
+import { updatePost } from "@/lib/Redux/PostsSlice";
+import { useAppDispatch } from "@/lib/Redux/ReduxStore";
+import CommentSection from "./comment-section";
+import PostContent from "./post-content";
+import PostHeader from "./post-header";
 
 interface PostProps {
   post: PostType;
@@ -19,45 +18,43 @@ interface PostProps {
 
 export default function Post({ post, showAllComments = false, onPostDeleted }: PostProps) {
   const [editingPost, setEditingPost] = useState(false);
-  const [postBody, setPostBody] = useState(post.body);
-  const [postImage, setPostImage] = useState(post.image);
-  const token = useSelector((state: RootState) => state.auth.userToken);
+  const [previewImage, setPreviewImage] = useState<string | null>(null);
+  const dispatch = useAppDispatch();
 
-  const handleUpdatePost = (updatedBody: string, updatedImage: File | null) => {
-    const data = new FormData();
-    data.append("body", updatedBody);
-    if (updatedImage) {
-      data.append("image", updatedImage);
+  useEffect(() => {
+    return () => {
+      if (previewImage) {
+        URL.revokeObjectURL(previewImage);
+      }
+    };
+  }, [previewImage]);
+
+  const handleUpdatePost = async (updatedBody: string, updatedImage: File | null) => {
+    if (!post.id) {
+      return;
     }
 
-    const config = {
-      method: "put",
-      maxBodyLength: Infinity,
-      url: `https://linked-posts.routemisr.com/posts/${post.id}`,
-      headers: {
-        token: token,
-      },
-      data: data,
-    };
-
-    axios
-      .request(config)
-      .then((response) => {
-        if (response.data.message === "success") {
-          toast({
-            title: "Success",
-            description: "Post updated successfully",
-            variant: "success",
-          });
-          setPostBody(updatedBody);
-          if (updatedImage) {
-            setPostImage(URL.createObjectURL(updatedImage));
-          }
-        }
-      })
-      .catch((error) => {
-        console.log(error);
+    const result = await dispatch(
+      updatePost({ postId: post.id, body: updatedBody, image: updatedImage })
+    );
+    if (updatePost.fulfilled.match(result)) {
+      toast({
+        title: "Success",
+        description: "Post updated successfully",
+        variant: "success",
       });
+      if (updatedImage && !result.payload.image) {
+        setPreviewImage(URL.createObjectURL(updatedImage));
+      } else {
+        setPreviewImage(null);
+      }
+    } else {
+      toast({
+        title: "Error",
+        description: result.payload || "An error occurred while updating the post.",
+        variant: "destructive",
+      });
+    }
 
     setEditingPost(false);
   };
@@ -72,10 +69,10 @@ export default function Post({ post, showAllComments = false, onPostDeleted }: P
         onDelete={onPostDeleted || (() => {})}
       />
       <PostContent
-        body={postBody || ""}
-        image={postImage}
+        body={post.body || ""}
+        image={previewImage || post.image}
         editing={editingPost}
-        onSave={handleUpdatePost}
+        onSave={(body, image) => void handleUpdatePost(body, image)}
         onCancel={() => setEditingPost(false)}
       />
       <CommentSection

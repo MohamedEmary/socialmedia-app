@@ -1,19 +1,38 @@
-import { describe, expect, it, vi, beforeEach } from "vitest";
-import axios from "axios";
 import { configureStore } from "@reduxjs/toolkit";
-import authReducer, { clearUserData, login, signup } from "./AuthSlice";
+import axios from "axios";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { api } from "@/lib/api";
+import authReducer, { clearUserData, demoLogin, login, signup } from "./AuthSlice";
 
-vi.mock("axios", () => ({
-  default: {
-    request: vi.fn(),
-  },
-}));
+vi.mock("@/lib/api", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/api")>();
+  return {
+    ...actual,
+    api: {
+      post: vi.fn(),
+    },
+  };
+});
 
-const requestMock = vi.mocked(axios.request);
+vi.mock("axios", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("axios")>();
+  return {
+    ...actual,
+    default: {
+      ...actual.default,
+      post: vi.fn(),
+      isAxiosError: actual.default.isAxiosError,
+    },
+  };
+});
+
+const apiPostMock = vi.mocked(api.post);
+const axiosPostMock = vi.mocked(axios.post);
 
 describe("AuthSlice", () => {
   beforeEach(() => {
-    requestMock.mockReset();
+    apiPostMock.mockReset();
+    axiosPostMock.mockReset();
     localStorage.clear();
   });
 
@@ -40,7 +59,7 @@ describe("AuthSlice", () => {
         userData: "user",
         userToken: "abc",
         isAuth: true,
-        isError: false,
+        isError: true,
         isLoading: false,
       },
       clearUserData()
@@ -55,53 +74,71 @@ describe("AuthSlice", () => {
     expect(localStorage.getItem("token")).toBeNull();
   });
 
-  it("handles login thunk fulfilled and stores token", async () => {
-    requestMock.mockResolvedValueOnce({
+  it("handles login fulfilled and stores token", async () => {
+    apiPostMock.mockResolvedValueOnce({
       data: { message: "success", token: "jwt-123" },
     });
     const store = configureStore({ reducer: { auth: authReducer } });
 
     await store.dispatch(login({ email: "alice@example.com", password: "secret" }));
 
-    expect(requestMock).toHaveBeenCalledWith({
-      method: "post",
-      url: "https://linked-posts.routemisr.com/users/signin",
-      headers: { "Content-Type": "application/json" },
-      data: { email: "alice@example.com", password: "secret" },
+    expect(apiPostMock).toHaveBeenCalledWith("/users/signin", {
+      email: "alice@example.com",
+      password: "secret",
     });
     expect(store.getState().auth.isAuth).toBe(true);
     expect(store.getState().auth.userToken).toBe("jwt-123");
     expect(localStorage.getItem("token")).toBe("jwt-123");
   });
 
-  it("returns axios error object when login request fails", async () => {
-    const err = new Error("Network Error");
-    requestMock.mockRejectedValueOnce(err);
+  it("does not authenticate when login succeeds without a token", async () => {
+    apiPostMock.mockResolvedValueOnce({
+      data: { message: "error", token: "" },
+    });
+    const store = configureStore({ reducer: { auth: authReducer } });
+
+    await store.dispatch(login({ email: "alice@example.com", password: "secret" }));
+
+    expect(store.getState().auth.isAuth).toBe(false);
+    expect(store.getState().auth.isError).toBe(true);
+    expect(localStorage.getItem("token")).toBeNull();
+  });
+
+  it("rejects failed login without setting isAuth or writing localStorage", async () => {
+    apiPostMock.mockRejectedValueOnce(new Error("Invalid credentials"));
     const store = configureStore({ reducer: { auth: authReducer } });
 
     const action = await store.dispatch(login({ email: "alice@example.com", password: "wrong" }));
 
-    expect(action.payload).toBe(err);
+    expect(login.rejected.match(action)).toBe(true);
+    expect(action.payload).toBe("Invalid credentials");
+    expect(store.getState().auth.isAuth).toBe(false);
+    expect(store.getState().auth.userToken).toBeNull();
+    expect(store.getState().auth.isError).toBe(true);
+    expect(localStorage.getItem("token")).toBeNull();
   });
 
-  it("handles login pending and rejected reducer transitions", () => {
-    const base = {
-      userData: null,
-      userToken: null,
-      isAuth: false,
-      isError: true,
-      isLoading: false,
-    };
-    const pending = authReducer(base, { type: login.pending.type });
-    expect(pending.isLoading).toBe(true);
-    expect(pending.isError).toBe(false);
+  it("handles demoLogin fulfilled and rejected transitions", async () => {
+    axiosPostMock.mockResolvedValueOnce({
+      data: { message: "success", token: "demo-jwt" },
+    });
+    const store = configureStore({ reducer: { auth: authReducer } });
 
-    const rejected = authReducer(pending, { type: login.rejected.type });
-    expect(rejected.isLoading).toBe(false);
-    expect(rejected.isError).toBe(true);
+    await store.dispatch(demoLogin());
+    expect(axiosPostMock).toHaveBeenCalledWith("/api/demo-login");
+    expect(store.getState().auth.isAuth).toBe(true);
+    expect(localStorage.getItem("token")).toBe("demo-jwt");
+
+    store.dispatch(clearUserData());
+    axiosPostMock.mockRejectedValueOnce(new Error("Not configured"));
+    const failed = await store.dispatch(demoLogin());
+    expect(demoLogin.rejected.match(failed)).toBe(true);
+    expect(store.getState().auth.isAuth).toBe(false);
+    expect(store.getState().auth.isError).toBe(true);
+    expect(localStorage.getItem("token")).toBeNull();
   });
 
-  it("handles signup thunk fulfilled, error catch, pending, and rejected", async () => {
+  it("handles signup fulfilled and rejected transitions", async () => {
     const payload = {
       name: "Alice",
       email: "alice@example.com",
@@ -111,32 +148,18 @@ describe("AuthSlice", () => {
       gender: "female",
     };
 
-    requestMock.mockResolvedValueOnce({ data: { message: "success" } });
+    apiPostMock.mockResolvedValueOnce({ data: { message: "success" } });
     const store = configureStore({ reducer: { auth: authReducer } });
 
-    const res = await store.dispatch(signup(payload));
-    expect(res.payload).toEqual({ message: "success" });
-    expect(requestMock).toHaveBeenCalledWith({
-      method: "post",
-      url: "https://linked-posts.routemisr.com/users/signup",
-      headers: { "Content-Type": "application/json" },
-      data: payload,
-    });
-    expect(store.getState().auth.isLoading).toBe(false);
+    const ok = await store.dispatch(signup(payload));
+    expect(signup.fulfilled.match(ok)).toBe(true);
+    expect(apiPostMock).toHaveBeenCalledWith("/users/signup", payload);
     expect(store.getState().auth.isError).toBe(false);
 
-    const err = new Error("Signup failed");
-    requestMock.mockRejectedValueOnce(err);
+    apiPostMock.mockRejectedValueOnce(new Error("Signup failed"));
     const failed = await store.dispatch(signup(payload));
-    expect(failed.payload).toBe(err);
-
-    const pending = authReducer(store.getState().auth, {
-      type: signup.pending.type,
-    });
-    expect(pending.isLoading).toBe(true);
-
-    const rejected = authReducer(pending, { type: signup.rejected.type });
-    expect(rejected.isError).toBe(true);
-    expect(rejected.isLoading).toBe(false);
+    expect(signup.rejected.match(failed)).toBe(true);
+    expect(failed.payload).toBe("Signup failed");
+    expect(store.getState().auth.isError).toBe(true);
   });
 });

@@ -1,42 +1,43 @@
-import { describe, expect, it, vi, beforeEach } from "vitest";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
-import axios from "axios";
-import ProfileImage from "./profile-image";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { api } from "@/lib/api";
 import { mockMyInfo, renderWithStore } from "@/test/test-utils";
+import ProfileImage from "./profile-image";
 
-const toastMock = vi.fn();
+const toastMock = vi.fn<(arg: unknown) => void>();
 
-vi.mock("axios", () => ({
-  default: {
-    request: vi.fn(),
-  },
-}));
+vi.mock("@/lib/api", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/api")>();
+  return {
+    ...actual,
+    api: {
+      get: vi.fn(),
+      put: vi.fn(),
+    },
+  };
+});
 
 vi.mock("@/hooks/use-toast", () => ({
-  toast: (...args: unknown[]) => toastMock(...args),
+  toast: (...args: [unknown]) => toastMock(...args),
 }));
 
 vi.mock("next/image", () => ({
-  default: (props: { src: string; alt: string }) => (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img src={props.src} alt={props.alt} />
-  ),
+  default: (props: { src: string; alt: string }) => <img src={props.src} alt={props.alt} />,
 }));
 
-const requestMock = vi.mocked(axios.request);
+const getMock = vi.mocked(api.get);
+const putMock = vi.mocked(api.put);
 
 describe("ProfileImage", () => {
   beforeEach(() => {
-    requestMock.mockReset();
+    getMock.mockReset();
+    putMock.mockReset();
     toastMock.mockReset();
-    localStorage.clear();
   });
 
-  it("renders image and toggles upload overlay opacity on hover", () => {
-    const { container } = renderWithStore(
-      <ProfileImage src="https://example.com/p.png" alt="Alice" />
-    );
-    expect(screen.getByAltText("Alice")).toHaveAttribute("src", "https://example.com/p.png");
+  it("renders placeholder when src is empty and toggles hover overlay", () => {
+    const { container } = renderWithStore(<ProfileImage src="" alt="Alice" />);
+    expect(screen.queryByRole("img")).not.toBeInTheDocument();
 
     const wrapper = container.firstChild as HTMLElement;
     const label = container.querySelector("label") as HTMLElement;
@@ -50,10 +51,8 @@ describe("ProfileImage", () => {
   });
 
   it("uploads selected photo, shows success toast, and dispatches getMyData", async () => {
-    localStorage.setItem("token", "upload-tok");
-    requestMock
-      .mockResolvedValueOnce({ data: { message: "success" } })
-      .mockResolvedValueOnce({ data: mockMyInfo });
+    putMock.mockResolvedValueOnce({ data: { message: "success" } });
+    getMock.mockResolvedValueOnce({ data: mockMyInfo });
 
     renderWithStore(<ProfileImage src="https://example.com/p.png" alt="Alice" />, {
       preloadedState: {
@@ -79,22 +78,15 @@ describe("ProfileImage", () => {
       });
     });
 
-    const uploadCall = requestMock.mock.calls[0][0] as {
-      method: string;
-      url: string;
-      headers: { token: string | null };
-      data: FormData;
-    };
-    expect(uploadCall.method).toBe("put");
-    expect(uploadCall.url).toBe("https://linked-posts.routemisr.com/users/upload-photo");
-    expect(uploadCall.headers.token).toBe("upload-tok");
-    expect(uploadCall.data.get("photo")).toBe(file);
-
-    await waitFor(() => expect(requestMock).toHaveBeenCalledTimes(2));
+    const [url, data, config] = putMock.mock.calls[0];
+    expect(url).toBe("/users/upload-photo");
+    expect((data as FormData).get("photo")).toBe(file);
+    expect(config?.headers?.token).toBe("upload-tok");
+    await waitFor(() => expect(getMock).toHaveBeenCalledTimes(1));
   });
 
   it("shows error toast when photo upload fails", async () => {
-    requestMock.mockRejectedValueOnce(new Error("upload failed"));
+    putMock.mockRejectedValueOnce(new Error("Something went wrong! please try again"));
     renderWithStore(<ProfileImage src="https://example.com/p.png" alt="Alice" />);
 
     const file = new File(["avatar"], "avatar.png", { type: "image/png" });

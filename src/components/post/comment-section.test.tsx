@@ -1,27 +1,35 @@
-import { describe, expect, it, vi, beforeEach } from "vitest";
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import axios from "axios";
-import CommentSection from "./comment-section";
+import { AxiosError, AxiosHeaders } from "axios";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { api } from "@/lib/api";
 import {
   mockComment,
   mockComment2,
   mockOtherUser,
+  mockPost,
   mockUser,
   renderWithStore,
 } from "@/test/test-utils";
+import CommentSection from "./comment-section";
 
-const toastMock = vi.fn();
-const openPostMock = vi.fn();
+const toastMock = vi.fn<(arg: unknown) => void>();
+const openPostMock = vi.fn<(postId: string) => void>();
 
-vi.mock("axios", () => ({
-  default: {
-    request: vi.fn(),
-  },
-}));
+vi.mock("@/lib/api", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/api")>();
+  return {
+    ...actual,
+    api: {
+      post: vi.fn(),
+      put: vi.fn(),
+      delete: vi.fn(),
+    },
+  };
+});
 
 vi.mock("@/hooks/use-toast", () => ({
-  toast: (...args: unknown[]) => toastMock(...args),
+  toast: (...args: [unknown]) => toastMock(...args),
 }));
 
 vi.mock("@/lib/utils", async (importOriginal) => {
@@ -32,14 +40,17 @@ vi.mock("@/lib/utils", async (importOriginal) => {
   };
 });
 
-const requestMock = vi.mocked(axios.request);
+const postMock = vi.mocked(api.post);
+const putMock = vi.mocked(api.put);
+const deleteMock = vi.mocked(api.delete);
 
 describe("CommentSection", () => {
   beforeEach(() => {
-    requestMock.mockReset();
+    postMock.mockReset();
+    putMock.mockReset();
+    deleteMock.mockReset();
     toastMock.mockReset();
     openPostMock.mockReset();
-    localStorage.clear();
   });
 
   it("shows collapsed first comment and Show all comments button, and opens post on click", async () => {
@@ -71,24 +82,20 @@ describe("CommentSection", () => {
     expect(screen.getByText("First comment")).toBeInTheDocument();
     expect(screen.queryByText("Second comment")).not.toBeInTheDocument();
 
-    await user.click(screen.getByText("2 comments"));
+    await user.click(screen.getByRole("button", { name: "2 comments" }));
     await user.click(screen.getByRole("button", { name: "Show all comments" }));
     expect(openPostMock).toHaveBeenCalledTimes(2);
     expect(openPostMock).toHaveBeenCalledWith("post-1");
   });
 
-  it("adds comments via button click and Enter, and ignores whitespace", async () => {
+  it("dispatches addComment via Enter and ignores whitespace, showing toast on error", async () => {
     const user = userEvent.setup();
-    const addedComment = {
-      ...mockComment,
-      _id: "comment-3",
-      content: "Brand new",
-    };
-    requestMock.mockResolvedValueOnce({
+    const addedComment = { ...mockComment, _id: "comment-3", content: "Brand new" };
+    postMock.mockResolvedValueOnce({
       data: { message: "success", comments: [addedComment] },
     });
 
-    renderWithStore(
+    const { store } = renderWithStore(
       <CommentSection
         commentsArr={[]}
         showAllComments={true}
@@ -104,38 +111,8 @@ describe("CommentSection", () => {
             isError: false,
             isLoading: false,
           },
-        },
-      }
-    );
-
-    const input = screen.getByPlaceholderText("Add a comment...");
-    await user.type(input, "   ");
-    await user.click(screen.getByRole("button", { name: "Send comment" }));
-    expect(requestMock).not.toHaveBeenCalled();
-
-    await user.clear(input);
-    await user.type(input, "Brand new{Enter}");
-
-    expect(await screen.findByText("Brand new")).toBeInTheDocument();
-    expect(input).toHaveValue("");
-  });
-
-  it("edits a comment successfully, handles cancel, 30-char error, and generic error", async () => {
-    const user = userEvent.setup();
-    localStorage.setItem("token", "tok");
-    requestMock.mockResolvedValueOnce({ data: { message: "success" } });
-
-    renderWithStore(
-      <CommentSection
-        commentsArr={[mockComment, mockComment2]}
-        showAllComments={true}
-        postId="post-1"
-        postCreatorId={mockUser._id || ""}
-      />,
-      {
-        preloadedState: {
           posts: {
-            allPosts: null,
+            allPosts: [{ ...mockPost, comments: [] }],
             myPosts: null,
             isLoading: false,
             isError: false,
@@ -148,10 +125,58 @@ describe("CommentSection", () => {
       }
     );
 
-    // Only the comment owned by mockUser shows the options button.
-    const optionButtons = screen.getAllByRole("button", {
-      name: "Comment options",
+    const input = screen.getByPlaceholderText("Add a comment...");
+    await user.type(input, "   ");
+    await user.click(screen.getByRole("button", { name: "Send comment" }));
+    expect(postMock).not.toHaveBeenCalled();
+
+    await user.clear(input);
+    await user.type(input, "Brand new{Enter}");
+
+    await waitFor(() => {
+      expect(store.getState().posts.allPosts?.[0].comments).toHaveLength(1);
     });
+    expect(input).toHaveValue("");
+
+    postMock.mockRejectedValueOnce(new Error("add failed"));
+    await user.type(input, "Oops{Enter}");
+    await waitFor(() => {
+      expect(toastMock).toHaveBeenCalledWith({
+        title: "Error",
+        description: "add failed",
+        variant: "destructive",
+      });
+    });
+  });
+
+  it("edits a comment and handles cancel, 30-char error, and generic error", async () => {
+    const user = userEvent.setup();
+    putMock.mockResolvedValueOnce({ data: { message: "success" } });
+
+    const { store } = renderWithStore(
+      <CommentSection
+        commentsArr={[mockComment, mockComment2]}
+        showAllComments={true}
+        postId="post-1"
+        postCreatorId={mockUser._id || ""}
+      />,
+      {
+        preloadedState: {
+          posts: {
+            allPosts: [mockPost],
+            myPosts: null,
+            isLoading: false,
+            isError: false,
+            postComments: null,
+            singlePost: null,
+            myInfo: null,
+            myId: mockUser._id,
+          },
+        },
+      }
+    );
+
+    const optionButtons = screen.getAllByRole("button", { name: "Comment options" });
     expect(optionButtons).toHaveLength(1);
 
     await user.click(optionButtons[0]);
@@ -166,20 +191,24 @@ describe("CommentSection", () => {
     await user.type(editInput, "Updated");
     await user.click(screen.getByRole("button", { name: "Save" }));
 
-    expect(await screen.findByText("Updated")).toBeInTheDocument();
+    await waitFor(() => {
+      expect(store.getState().posts.allPosts?.[0].comments[0].content).toBe("Updated");
+    });
     expect(toastMock).toHaveBeenCalledWith({
       title: "Success",
       description: "Comment updated successfully",
       variant: "success",
     });
 
-    requestMock.mockRejectedValueOnce({
-      response: {
-        data: {
-          error: `"content" length must be less than or equal to 30 characters long`,
-        },
-      },
-    });
+    putMock.mockRejectedValueOnce(
+      new AxiosError("Bad Request", "ERR_BAD_REQUEST", undefined, undefined, {
+        status: 400,
+        statusText: "Bad Request",
+        data: { error: `"content" length must be less than or equal to 30 characters long` },
+        headers: {},
+        config: { headers: new AxiosHeaders() },
+      })
+    );
     await user.click(screen.getByRole("button", { name: "Comment options" }));
     await user.click(screen.getByText("Edit"));
     await user.click(screen.getByRole("button", { name: "Save" }));
@@ -191,9 +220,7 @@ describe("CommentSection", () => {
       });
     });
 
-    requestMock.mockRejectedValueOnce({
-      response: { data: { error: "other error" } },
-    });
+    putMock.mockRejectedValueOnce(new Error("other error"));
     await user.click(screen.getByRole("button", { name: "Comment options" }));
     await user.click(screen.getByText("Edit"));
     await user.click(screen.getByRole("button", { name: "Save" }));
@@ -208,10 +235,9 @@ describe("CommentSection", () => {
 
   it("deletes comment when post creator and handles delete error", async () => {
     const user = userEvent.setup();
-    localStorage.setItem("token", "tok");
-    requestMock.mockRejectedValueOnce(new Error("fail"));
+    deleteMock.mockRejectedValueOnce(new Error("An error occurred while deleting the comment"));
 
-    renderWithStore(
+    const { store } = renderWithStore(
       <CommentSection
         commentsArr={[mockComment]}
         showAllComments={true}
@@ -221,7 +247,7 @@ describe("CommentSection", () => {
       {
         preloadedState: {
           posts: {
-            allPosts: null,
+            allPosts: [{ ...mockPost, comments: [mockComment] }],
             myPosts: null,
             isLoading: false,
             isError: false,
@@ -243,13 +269,12 @@ describe("CommentSection", () => {
         variant: "destructive",
       });
     });
-    expect(screen.getByText("First comment")).toBeInTheDocument();
 
-    requestMock.mockResolvedValueOnce({ data: { message: "success" } });
+    deleteMock.mockResolvedValueOnce({ data: { message: "success" } });
     await user.click(screen.getByRole("button", { name: "Comment options" }));
     await user.click(screen.getByText("Delete"));
     await waitFor(() => {
-      expect(screen.queryByText("First comment")).not.toBeInTheDocument();
+      expect(store.getState().posts.allPosts?.[0].comments).toHaveLength(0);
     });
     expect(toastMock).toHaveBeenCalledWith({
       title: "Success",

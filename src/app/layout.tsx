@@ -1,23 +1,24 @@
-"use client";
-// import type { Metadata } from "next";
+import type { Metadata } from "next";
 import localFont from "next/font/local";
+import { Providers } from "@/components/providers";
 import "./globals.css";
-import { Navbar } from "../components/navbar";
-import { ThemeProvider } from "@/components/theme-provider";
-import { Provider } from "react-redux";
-import reduxStore from "@/lib/Redux/ReduxStore";
-import { Toaster } from "@/components/ui/toaster";
 
 const geistSans = localFont({
   src: "./fonts/GeistVF.woff",
   variable: "--font-geist-sans",
   weight: "100 900",
 });
+
 const geistMono = localFont({
   src: "./fonts/GeistMonoVF.woff",
   variable: "--font-geist-mono",
   weight: "100 900",
 });
+
+export const metadata: Metadata = {
+  title: "Yap - Social Media App",
+  description: "Social media application built with Next.js, React, and shadcn/ui.",
+};
 
 export default function RootLayout({
   children,
@@ -26,22 +27,8 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <head>
-        <title>Social Media App</title>
-      </head>
       <body className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
-        <ThemeProvider
-          attribute="class"
-          defaultTheme="system"
-          enableSystem
-          disableTransitionOnChange
-        >
-          <Provider store={reduxStore}>
-            <Navbar />
-            <div className="container md:mt-16 mt-2">{children}</div>
-            <Toaster />
-          </Provider>
-        </ThemeProvider>
+        <Providers>{children}</Providers>
       </body>
     </html>
   );

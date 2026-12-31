@@ -1,35 +1,36 @@
 import { Suspense } from "react";
-import { describe, expect, it, vi, beforeEach } from "vitest";
 import { act, screen, waitFor } from "@testing-library/react";
-import axios from "axios";
-import Page from "./page";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { api } from "@/lib/api";
 import { mockPost, renderWithStore } from "@/test/test-utils";
+import Page from "./page";
 
-const replaceMock = vi.fn();
+const replaceMock = vi.fn<(path: string) => void>();
 
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ replace: replaceMock, push: vi.fn() }),
+  useRouter: () => ({ replace: replaceMock, push: vi.fn<(path: string) => void>() }),
 }));
 
-vi.mock("axios", () => ({
-  default: {
-    request: vi.fn(),
-  },
-}));
+vi.mock("@/lib/api", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/api")>();
+  return {
+    ...actual,
+    api: {
+      get: vi.fn(),
+    },
+  };
+});
 
 vi.mock("next/image", () => ({
-  default: (props: { src: string; alt: string }) => (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img src={props.src} alt={props.alt} />
-  ),
+  default: (props: { src: string; alt: string }) => <img src={props.src} alt={props.alt} />,
 }));
 
-const requestMock = vi.mocked(axios.request);
+const getMock = vi.mocked(api.get);
 
 describe("Single post page", () => {
   beforeEach(() => {
     replaceMock.mockClear();
-    requestMock.mockReset();
+    getMock.mockReset();
   });
 
   it("redirects to /login and renders skeleton when unauthenticated", async () => {
@@ -58,7 +59,7 @@ describe("Single post page", () => {
   });
 
   it("resets stale singlePost, fetches target post, and displays all comments", async () => {
-    requestMock.mockResolvedValueOnce({
+    getMock.mockResolvedValueOnce({
       data: { message: "success", post: mockPost },
     });
 
@@ -92,8 +93,7 @@ describe("Single post page", () => {
     });
 
     await waitFor(() => {
-      expect(requestMock).toHaveBeenCalledWith({
-        url: "https://linked-posts.routemisr.com/posts/post-1",
+      expect(getMock).toHaveBeenCalledWith("/posts/post-1", {
         headers: { token: "tok" },
       });
     });
