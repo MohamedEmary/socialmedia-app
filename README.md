@@ -1,39 +1,72 @@
-# Social Media App
+# Yap
 
-This is a Next.js **Social Media Application** built with React, Redux, ShadCN and Tailwind CSS. The project features user authentication, post and comment creation, editing, and deletion, user profile image upload, and dark and light mode themes.
+Yap is a social media web application built with Next.js, React, Redux Toolkit, shadcn/ui, and Tailwind CSS.
 
 ## Features
 
-- User authentication and authorization
-- Post creation, editing, and deletion
-- Comment creation, editing, and deletion
-- User profile image upload
-- Responsive design with mobile-friendly layout
-- Dark mode toggle
+- Sign up, log in, and log out with a token stored in `localStorage`
+- Demo Login button on `/login` for quick access
+- Create, edit, and delete posts with optional image uploads
+- Create, edit, and delete comments
+- View a single post page with all comments
+- Upload a profile photo on `/profile`
+- Light, dark, and system theme toggle
 
-## Technical Details
+## Stack
 
-- Front-end built using Next.js, React, ShadCN, and Tailwind CSS
-- State management using Redux Store and Toolkit
-- Form handling and validation using Formik and Yup
-- Icons and UI components from ShadCN & Lucid UI
+- Next.js (App Router) and React with TypeScript
+- Redux Toolkit and React Redux for auth and post state
+- Formik and Yup for form handling and validation
+- Axios for HTTP requests
+- shadcn/ui, Radix UI, Lucide React, and Tailwind CSS for the interface
 
-## Folder Structure
+## Backend API
 
-The project is organized in a modular structure, with separate folders for:
+The app calls the public API at `https://linked-posts.routemisr.com`. No local backend or environment variables are required.
 
-- `src`: contains the application code
-- `app`: contains the main application components
-- `assets`: contains static assets such as images and logos
-- `components`: contains reusable UI components
-- `hooks`: contains custom hooks for toast notifications
-- `lib`: contains Redux code and some other utilities
+## Project structure
 
-## Local Development
+- `src/app`: routes (`/`, `/login`, `/signup`, `/profile`, `/post/[id]`), layout, global styles, fonts, and shared TypeScript types
+- `src/assets`: static assets such as the logo image
+- `src/components`: app components and `src/components/ui` shadcn/ui primitives
+- `src/hooks`: custom hooks (`use-toast.ts`)
+- `src/lib`: Redux store and slices (`src/lib/Redux`), class and routing helpers (`utils.ts`), and `withAuth.tsx`
+- `src/types`: ambient Next.js type references for clean typechecking
 
-To run the project locally:
+## Prerequisites
 
-1. Clone the repository using `git clone`
-2. Install dependencies using `npm install`
-3. Start the development server using `npm run dev`
-4. Open the application in your browser at `http://localhost:3000`
+- Node.js 22 or newer (CI runs Node 24)
+- pnpm 12 (`packageManager` is pinned to `pnpm@12.31.0`)
+
+## Local development
+
+1. Clone the repository:
+
+```bash
+git clone https://github.com/MohamedEmary/socialmedia-app.git
+cd socialmedia-app
+```
+
+2. Install dependencies:
+
+```bash
+pnpm install
+```
+
+3. Start the development server:
+
+```bash
+pnpm dev
+```
+
+4. Open `http://localhost:3000`.
+
+## Scripts
+
+- `pnpm dev`: start the Next.js development server
+- `pnpm build`: build the production bundle
+- `pnpm start`: run the production build locally
+- `pnpm lint`: run ESLint
+- `pnpm typecheck`: run `tsc --noEmit`
+- `pnpm format`: format files with Prettier
+- `pnpm format:check`: check formatting with Prettier
