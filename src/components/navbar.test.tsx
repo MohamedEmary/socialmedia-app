@@ -14,10 +14,7 @@ vi.mock("next/navigation", () => ({
 vi.mock("next/image", () => ({
   default: (props: { src: string | { src: string }; alt: string }) => (
     // eslint-disable-next-line @next/next/no-img-element
-    <img
-      src={typeof props.src === "string" ? props.src : "logo.png"}
-      alt={props.alt}
-    />
+    <img src={typeof props.src === "string" ? props.src : "logo.png"} alt={props.alt} />
   ),
 }));
 

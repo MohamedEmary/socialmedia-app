@@ -46,9 +46,7 @@ describe("Profile page", () => {
       },
     });
     expect(replaceMock).toHaveBeenCalledWith("/login");
-    expect(container.querySelectorAll(".animate-pulse").length).toBeGreaterThan(
-      0
-    );
+    expect(container.querySelectorAll(".animate-pulse").length).toBeGreaterThan(0);
   });
 
   it("fetches profile data and posts, and refetches after adding or deleting a post", async () => {
@@ -81,16 +79,11 @@ describe("Profile page", () => {
       },
     });
 
-    expect(
-      await screen.findByRole("heading", { name: "Alice Example" })
-    ).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Alice Example" })).toBeInTheDocument();
     expect(await screen.findByText(/Hello world/)).toBeInTheDocument();
 
     const callsBefore = requestMock.mock.calls.length;
-    await user.type(
-      screen.getByPlaceholderText("What's on your mind?"),
-      "Refetch post"
-    );
+    await user.type(screen.getByPlaceholderText("What's on your mind?"), "Refetch post");
     await user.click(screen.getByRole("button", { name: "Post" }));
 
     await waitFor(() => {

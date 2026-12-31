@@ -65,9 +65,7 @@ describe("PostHeader", () => {
     expect(screen.getByText("Bob Example")).toBeInTheDocument();
     await user.click(screen.getByText("October 19, 2024"));
     expect(openPostMock).toHaveBeenCalledWith("post-99");
-    expect(
-      screen.queryByRole("button", { name: "Post options" })
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Post options" })).not.toBeInTheDocument();
   });
 
   it("handles owner Edit and Delete success", async () => {

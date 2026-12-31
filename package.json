@@ -2,15 +2,14 @@
   "name": "my-app",
   "version": "0.1.0",
   "private": true,
-  "packageManager": "pnpm@12.31.0",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint .",
+    "lint": "oxlint --type-aware",
     "typecheck": "tsc --noEmit",
-    "format": "prettier --write .",
-    "format:check": "prettier --check .",
+    "format": "oxfmt",
+    "format:check": "oxfmt --check",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage"
@@ -47,14 +46,14 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.4.0",
     "@vitest/coverage-v8": "^5.1.2",
-    "eslint": "^9.39.5",
-    "eslint-config-next": "16.5.3",
     "jsdom": "^31.3.0",
+    "oxfmt": "^0.85.0",
+    "oxlint": "^1.100.0",
     "postcss": "^8.5.35",
-    "prettier": "^3.10.3",
     "tailwindcss": "3.4.19",
-    "typescript": "^6.0.3",
-    "vite-tsconfig-paths": "^6.1.1",
+    "tsrs": "^7.1.0",
+    "typescript": "^7.1.2",
     "vitest": "^5.1.2"
-  }
+  },
+  "packageManager": "pnpm@12.31.0"
 }

@@ -4,13 +4,7 @@ import { useFormik } from "formik";
 import * as yup from "yup";
 import { AtSign, Lock, LogIn, User, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { login } from "@/lib/Redux/AuthSlice";
@@ -24,10 +18,7 @@ export default function Page() {
   const [isLoading, setIsLoading] = useState(false);
 
   const schema = yup.object().shape({
-    email: yup
-      .string()
-      .email("Invalid Email Address")
-      .required("Email is required"),
+    email: yup.string().email("Invalid Email Address").required("Email is required"),
     password: yup.string().required("Password is required"),
   });
 
@@ -133,12 +124,7 @@ export default function Page() {
           </div>
         </CardContent>
         <CardFooter className="space-x-2">
-          <Button
-            type="submit"
-            className="w-full"
-            variant="outline"
-            disabled={isLoading}
-          >
+          <Button type="submit" className="w-full" variant="outline" disabled={isLoading}>
             {isLoading ? (
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
             ) : (

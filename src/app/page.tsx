@@ -12,9 +12,7 @@ import { useRouter } from "next/navigation";
 export default function Page() {
   const dispatch = useDispatch<typeof reduxStore.dispatch>();
 
-  const allPosts: PostType[] | null = useSelector(
-    (state: RootState) => state.posts.allPosts
-  );
+  const allPosts: PostType[] | null = useSelector((state: RootState) => state.posts.allPosts);
 
   const token = useSelector((state: RootState) => state.auth.userToken);
 

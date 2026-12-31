@@ -63,9 +63,7 @@ describe("PostContent", () => {
     await user.type(textarea, "Edited body");
 
     await user.click(screen.getByRole("button", { name: "Change Image" }));
-    const fileInput = document.querySelector(
-      'input[type="file"]'
-    ) as HTMLInputElement;
+    const fileInput = document.querySelector('input[type="file"]') as HTMLInputElement;
     const file = new File(["img"], "next.png", { type: "image/png" });
     fireEvent.change(fileInput, { target: { files: [file] } });
 

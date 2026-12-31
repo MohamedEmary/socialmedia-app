@@ -58,9 +58,7 @@ describe("Login page", () => {
 
     await user.type(emailInput, "bad-email");
     await user.tab();
-    expect(
-      await screen.findByText("Invalid Email Address")
-    ).toBeInTheDocument();
+    expect(await screen.findByText("Invalid Email Address")).toBeInTheDocument();
 
     await user.clear(emailInput);
     await user.click(passwordInput);
