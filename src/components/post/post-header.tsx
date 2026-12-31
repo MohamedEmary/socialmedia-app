@@ -87,7 +87,8 @@ export default function PostHeader({
         <h2 className="text-lg font-semibold">{user.name}</h2>
         <p
           className="text-sm text-gray-500 cursor-pointer inline-block"
-          onClick={() => handleOpenPost(postId)}>
+          onClick={() => handleOpenPost(postId)}
+        >
           {formatDate(createdAt)}
         </p>
       </div>

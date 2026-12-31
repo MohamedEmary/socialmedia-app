@@ -64,7 +64,8 @@ export default function ProfileImage({ src, alt }: ProfileImageProps) {
     <div
       className="relative w-64 h-64"
       onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}>
+      onMouseLeave={() => setIsHovered(false)}
+    >
       <div className="relative w-full h-full rounded-full border-2 border-white overflow-hidden">
         <Image src={src} alt={alt} layout="fill" objectFit="cover" />
       </div>
@@ -72,7 +73,8 @@ export default function ProfileImage({ src, alt }: ProfileImageProps) {
         htmlFor="profile-image-upload"
         className={`absolute bottom-4 right-4 w-12 h-12 bg-gray-700 rounded-full flex items-center justify-center cursor-pointer transition-opacity duration-200 ${
           isHovered ? "opacity-100" : "opacity-0"
-        }`}>
+        }`}
+      >
         <PlusCircle className="w-6 h-6 text-white" />
         <input
           id="profile-image-upload"

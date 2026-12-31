@@ -1,7 +1,9 @@
 import { useRouter } from "next/router";
 import { useEffect } from "react";
 
-const withAuth = <P extends object>(WrappedComponent: React.ComponentType<P>) => {
+const withAuth = <P extends object>(
+  WrappedComponent: React.ComponentType<P>
+) => {
   const ComponentWithAuth = (props: P) => {
     const router = useRouter();
 

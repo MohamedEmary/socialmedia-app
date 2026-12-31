@@ -61,7 +61,8 @@ export function Navbar() {
             <DropdownMenuTrigger asChild>
               <Button
                 variant="outline"
-                className="relative h-8 w-8 rounded-full">
+                className="relative h-8 w-8 rounded-full"
+              >
                 <Avatar className="h-8 w-8">
                   <AvatarImage
                     src={myInfo ? myInfo.user.photo : ""}

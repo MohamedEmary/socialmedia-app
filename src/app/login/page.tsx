@@ -137,7 +137,8 @@ export default function Page() {
             type="submit"
             className="w-full"
             variant="outline"
-            disabled={isLoading}>
+            disabled={isLoading}
+          >
             {isLoading ? (
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
             ) : (
@@ -151,7 +152,8 @@ export default function Page() {
             onClick={handleDemoLogin}
             className="w-full"
             variant="outline"
-            disabled={isLoading}>
+            disabled={isLoading}
+          >
             {isLoading ? (
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
             ) : (

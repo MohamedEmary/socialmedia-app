@@ -53,7 +53,8 @@ export default function PostContent({
           <div className="flex items-center gap-2">
             <Button
               onClick={() => fileInputRef.current?.click()}
-              variant="outline">
+              variant="outline"
+            >
               <ImagePlus className="h-4 w-4 mr-2" />
               Change Image
             </Button>

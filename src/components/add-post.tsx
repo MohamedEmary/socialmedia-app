@@ -121,7 +121,8 @@ export default function AddPost({ onNewPostAdded }: AddPostProps) {
                 variant="destructive"
                 size="icon"
                 className="absolute -top-2 -right-2 h-6 w-6 rounded-full"
-                onClick={handleRemoveImage}>
+                onClick={handleRemoveImage}
+              >
                 <X className="h-3 w-3" />
               </Button>
             </div>
@@ -141,7 +142,8 @@ export default function AddPost({ onNewPostAdded }: AddPostProps) {
             />
             <Label
               htmlFor="post-image"
-              className="cursor-pointer flex items-center justify-center w-10 h-10 rounded-full bg-gray-100 hover:bg-gray-200 transition-colors">
+              className="cursor-pointer flex items-center justify-center w-10 h-10 rounded-full bg-gray-100 hover:bg-gray-200 transition-colors"
+            >
               <ImagePlus className="h-5 w-5 text-gray-600" />
             </Label>
           </div>

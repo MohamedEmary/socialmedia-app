@@ -30,12 +30,14 @@ export default function RootLayout({
         <title>Social Media App</title>
       </head>
       <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
+        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
+      >
         <ThemeProvider
           attribute="class"
           defaultTheme="system"
           enableSystem
-          disableTransitionOnChange>
+          disableTransitionOnChange
+        >
           <Provider store={reduxStore}>
             <Navbar />
             <div className="container md:mt-16 mt-2">{children}</div>
