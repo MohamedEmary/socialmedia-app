@@ -179,7 +179,8 @@ export default function CommentSection({
           size="icon"
           onClick={handleAddComment}
           variant="outline"
-          className="text-black dark:text-white bg-transparent">
+          className="text-black dark:text-white bg-transparent"
+        >
           <Send className="h-4 w-4" />
           <span className="sr-only">Send comment</span>
         </Button>
@@ -218,7 +219,8 @@ export default function CommentSection({
                       <Button
                         onClick={() => setEditingCommentId(null)}
                         variant="outline"
-                        size="sm">
+                        size="sm"
+                      >
                         Cancel
                       </Button>
                       <Button
@@ -226,7 +228,8 @@ export default function CommentSection({
                           handleUpdateComment(comment._id || "");
                           setEditingCommentId(null);
                         }}
-                        size="sm">
+                        size="sm"
+                      >
                         Save
                       </Button>
                     </div>
@@ -248,12 +251,14 @@ export default function CommentSection({
                       onClick={() => {
                         setEditingCommentId(comment._id);
                         setCommentBeingEdited(comment.content);
-                      }}>
+                      }}
+                    >
                       Edit
                     </DropdownMenuItem>
                     {postCreatorId === myId && (
                       <DropdownMenuItem
-                        onClick={() => handleDeleteComment(comment._id || "")}>
+                        onClick={() => handleDeleteComment(comment._id || "")}
+                      >
                         Delete
                       </DropdownMenuItem>
                     )}
@@ -266,7 +271,8 @@ export default function CommentSection({
             <Button
               variant="link"
               onClick={() => handleOpenPost(postId)}
-              className="mt-2 px-0">
+              className="mt-2 px-0"
+            >
               Show all comments
             </Button>
           )}

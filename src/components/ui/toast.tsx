@@ -82,7 +82,8 @@ const ToastClose = React.forwardRef<
       className
     )}
     toast-close=""
-    {...props}>
+    {...props}
+  >
     <Cross2Icon className="h-4 w-4" />
   </ToastPrimitives.Close>
 ));
