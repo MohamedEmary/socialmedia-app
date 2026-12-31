@@ -39,9 +39,7 @@ export default function CommentSection({
   const [comments, setComments] = useState<Comment[]>(commentsArr);
   const [newComment, setNewComment] = useState<string>("");
   const [editingCommentId, setEditingCommentId] = useState<string | null>(null);
-  const [commentBeingEdited, setCommentBeingEdited] = useState<string | null>(
-    null
-  );
+  const [commentBeingEdited, setCommentBeingEdited] = useState<string | null>(null);
   const [token] = useState<string | null>(
     typeof window !== "undefined" ? localStorage.getItem("token") : null
   );
@@ -91,9 +89,7 @@ export default function CommentSection({
             variant: "success",
           });
           const updatedComments = comments.map((comment) =>
-            comment._id === commentId
-              ? { ...comment, content: commentBeingEdited }
-              : comment
+            comment._id === commentId ? { ...comment, content: commentBeingEdited } : comment
           );
           setComments(updatedComments);
         }
@@ -195,18 +191,12 @@ export default function CommentSection({
                   src={comment.commentCreator.photo || ""}
                   alt={comment.commentCreator.name || ""}
                 />
-                <AvatarFallback>
-                  {comment.commentCreator.name?.[0]}
-                </AvatarFallback>
+                <AvatarFallback>{comment.commentCreator.name?.[0]}</AvatarFallback>
               </Avatar>
               <div className="flex-1">
                 <div className="flex items-center gap-2">
-                  <p className="text-sm font-semibold">
-                    {comment.commentCreator.name}
-                  </p>
-                  <p className="text-xs text-gray-500">
-                    {formatDate(comment.createdAt || "")}
-                  </p>
+                  <p className="text-sm font-semibold">{comment.commentCreator.name}</p>
+                  <p className="text-xs text-gray-500">{formatDate(comment.createdAt || "")}</p>
                 </div>
                 {editingCommentId === comment._id ? (
                   <div className="mt-1 space-y-2">
@@ -216,11 +206,7 @@ export default function CommentSection({
                       className="w-full"
                     />
                     <div className="flex justify-end gap-2">
-                      <Button
-                        onClick={() => setEditingCommentId(null)}
-                        variant="outline"
-                        size="sm"
-                      >
+                      <Button onClick={() => setEditingCommentId(null)} variant="outline" size="sm">
                         Cancel
                       </Button>
                       <Button
@@ -256,9 +242,7 @@ export default function CommentSection({
                       Edit
                     </DropdownMenuItem>
                     {postCreatorId === myId && (
-                      <DropdownMenuItem
-                        onClick={() => handleDeleteComment(comment._id || "")}
-                      >
+                      <DropdownMenuItem onClick={() => handleDeleteComment(comment._id || "")}>
                         Delete
                       </DropdownMenuItem>
                     )}
@@ -268,11 +252,7 @@ export default function CommentSection({
             </div>
           ))}
           {!showAllComments && comments.length > 1 && (
-            <Button
-              variant="link"
-              onClick={() => handleOpenPost(postId)}
-              className="mt-2 px-0"
-            >
+            <Button variant="link" onClick={() => handleOpenPost(postId)} className="mt-2 px-0">
               Show all comments
             </Button>
           )}

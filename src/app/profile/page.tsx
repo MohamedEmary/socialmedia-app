@@ -13,9 +13,7 @@ import { useRouter } from "next/navigation";
 export default function Page() {
   const dispatch = useDispatch<typeof reduxStore.dispatch>();
 
-  const myPosts: PostType[] | null = useSelector(
-    (state: RootState) => state.posts.myPosts
-  );
+  const myPosts: PostType[] | null = useSelector((state: RootState) => state.posts.myPosts);
 
   const myInfo = useSelector((state: RootState) => state.posts.myInfo);
 
@@ -54,20 +52,14 @@ export default function Page() {
           src={(myInfo && myInfo.user.photo) || ""}
           alt={(myInfo && myInfo.user.name) || ""}
         />
-        <h1 className="mt-4 text-2xl font-bold">
-          {myInfo && myInfo.user.name}
-        </h1>
+        <h1 className="mt-4 text-2xl font-bold">{myInfo && myInfo.user.name}</h1>
       </div>
 
       <AddPost onNewPostAdded={handlePostsChanged} />
       <div className="space-y-3">
         {myPosts ? (
           myPosts.map((post) => (
-            <Post
-              post={post}
-              key={post.id}
-              onPostDeleted={handlePostsChanged}
-            />
+            <Post post={post} key={post.id} onPostDeleted={handlePostsChanged} />
           ))
         ) : (
           <PostSkeletonList />

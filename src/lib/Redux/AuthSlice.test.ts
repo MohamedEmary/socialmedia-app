@@ -61,9 +61,7 @@ describe("AuthSlice", () => {
     });
     const store = configureStore({ reducer: { auth: authReducer } });
 
-    await store.dispatch(
-      login({ email: "alice@example.com", password: "secret" })
-    );
+    await store.dispatch(login({ email: "alice@example.com", password: "secret" }));
 
     expect(requestMock).toHaveBeenCalledWith({
       method: "post",
@@ -81,9 +79,7 @@ describe("AuthSlice", () => {
     requestMock.mockRejectedValueOnce(err);
     const store = configureStore({ reducer: { auth: authReducer } });
 
-    const action = await store.dispatch(
-      login({ email: "alice@example.com", password: "wrong" })
-    );
+    const action = await store.dispatch(login({ email: "alice@example.com", password: "wrong" }));
 
     expect(action.payload).toBe(err);
   });

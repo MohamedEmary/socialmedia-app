@@ -23,13 +23,7 @@ interface PostHeaderProps {
   onDelete: () => void;
 }
 
-export default function PostHeader({
-  user,
-  createdAt,
-  postId,
-  onEdit,
-  onDelete,
-}: PostHeaderProps) {
+export default function PostHeader({ user, createdAt, postId, onEdit, onDelete }: PostHeaderProps) {
   const handleOpenPost = useHandleOpenPost();
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);
@@ -47,8 +41,7 @@ export default function PostHeader({
       method: "delete",
       url: `https://linked-posts.routemisr.com/posts/${postId}`,
       headers: {
-        token:
-          typeof window !== "undefined" ? localStorage.getItem("token") : null,
+        token: typeof window !== "undefined" ? localStorage.getItem("token") : null,
       },
     };
 
@@ -76,11 +69,7 @@ export default function PostHeader({
   return (
     <CardHeader className="flex flex-row items-center gap-4">
       <Avatar>
-        <AvatarImage
-          src={user.photo || ""}
-          alt={user.name || ""}
-          className="object-cover"
-        />
+        <AvatarImage src={user.photo || ""} alt={user.name || ""} className="object-cover" />
         <AvatarFallback>{user.name?.[0] || ""}</AvatarFallback>
       </Avatar>
       <div className="flex-1">
@@ -103,9 +92,7 @@ export default function PostHeader({
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuItem onClick={onEdit}>Edit</DropdownMenuItem>
-              <DropdownMenuItem onClick={handleRemovePost}>
-                Delete
-              </DropdownMenuItem>
+              <DropdownMenuItem onClick={handleRemovePost}>Delete</DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         )}

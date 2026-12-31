@@ -50,10 +50,7 @@ describe("AddPost", () => {
     const fileInput = document.getElementById("post-image") as HTMLInputElement;
     fireEvent.change(fileInput, { target: { files: [file] } });
 
-    expect(screen.getByAltText("Preview")).toHaveAttribute(
-      "src",
-      "blob:preview-1"
-    );
+    expect(screen.getByAltText("Preview")).toHaveAttribute("src", "blob:preview-1");
 
     const buttons = screen.getAllByRole("button");
     fireEvent.click(buttons[0]);
@@ -108,10 +105,7 @@ describe("AddPost", () => {
     requestMock.mockRejectedValueOnce(new Error("fail"));
 
     render(<AddPost />);
-    await user.type(
-      screen.getByPlaceholderText("What's on your mind?"),
-      "Oops"
-    );
+    await user.type(screen.getByPlaceholderText("What's on your mind?"), "Oops");
     await user.click(screen.getByRole("button", { name: "Post" }));
 
     await waitFor(() => {
@@ -129,10 +123,7 @@ describe("AddPost", () => {
     requestMock.mockResolvedValueOnce({ data: { message: "error" } });
 
     render(<AddPost onNewPostAdded={onNewPostAdded} />);
-    await user.type(
-      screen.getByPlaceholderText("What's on your mind?"),
-      "Body only"
-    );
+    await user.type(screen.getByPlaceholderText("What's on your mind?"), "Body only");
     await user.click(screen.getByRole("button", { name: "Post" }));
 
     await waitFor(() => expect(requestMock).toHaveBeenCalledTimes(1));

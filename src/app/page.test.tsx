@@ -45,9 +45,7 @@ describe("Home page", () => {
     });
 
     expect(replaceMock).toHaveBeenCalledWith("/login");
-    expect(container.querySelectorAll(".animate-pulse").length).toBeGreaterThan(
-      0
-    );
+    expect(container.querySelectorAll(".animate-pulse").length).toBeGreaterThan(0);
   });
 
   it("fetches and renders posts when authenticated", async () => {

@@ -3,14 +3,7 @@ import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Avatar, AvatarFallback, AvatarImage } from "./avatar";
 import { Button } from "./button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "./card";
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "./card";
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -76,10 +69,7 @@ describe("UI primitives", () => {
       </div>
     );
     expect(screen.getByRole("button", { name: "Delete" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Go Home" })).toHaveAttribute(
-      "href",
-      "/home"
-    );
+    expect(screen.getByRole("link", { name: "Go Home" })).toHaveAttribute("href", "/home");
   });
 
   it("renders Card subcomponents", () => {

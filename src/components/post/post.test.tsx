@@ -70,19 +70,14 @@ describe("Post", () => {
     await user.clear(textarea);
     await user.type(textarea, "Updated body");
 
-    const fileInput = document.querySelector(
-      'input[type="file"]'
-    ) as HTMLInputElement;
+    const fileInput = document.querySelector('input[type="file"]') as HTMLInputElement;
     const file = new File(["new"], "updated.png", { type: "image/png" });
     fireEvent.change(fileInput, { target: { files: [file] } });
 
     await user.click(screen.getByRole("button", { name: "Save" }));
 
     expect(await screen.findByText("Updated body")).toBeInTheDocument();
-    expect(screen.getByAltText("Updated body")).toHaveAttribute(
-      "src",
-      "blob:updated-img"
-    );
+    expect(screen.getByAltText("Updated body")).toHaveAttribute("src", "blob:updated-img");
 
     const callArg = requestMock.mock.calls[0][0] as {
       method: string;

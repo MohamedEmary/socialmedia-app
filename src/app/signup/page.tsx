@@ -3,13 +3,7 @@ import { useFormik } from "formik";
 import * as yup from "yup";
 import { AtSign, Lock, User, Calendar, UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { signup } from "@/lib/Redux/AuthSlice";
@@ -30,10 +24,7 @@ export default function Page() {
   const schema = yup.object().shape({
     name: yup.string().required("Name is required"),
 
-    email: yup
-      .string()
-      .email("Invalid Email Address")
-      .required("Email is required"),
+    email: yup.string().email("Invalid Email Address").required("Email is required"),
 
     password: yup
       .string()
@@ -53,10 +44,7 @@ export default function Page() {
       .max(minDate, "You must be at least 13 years old")
       .required("Date of Birth is required"),
 
-    gender: yup
-      .string()
-      .required("Gender is required")
-      .oneOf(["male", "female"]),
+    gender: yup.string().required("Gender is required").oneOf(["male", "female"]),
   });
 
   const dispatch = useDispatch<typeof reduxStore.dispatch>();
@@ -205,8 +193,7 @@ export default function Page() {
               )}
 
               <Label className="font-bold" htmlFor="dateOfBirth">
-                Date of Birth{" "}
-                <em className="font-normal">(at least 13 years old)</em>
+                Date of Birth <em className="font-normal">(at least 13 years old)</em>
               </Label>
               <div className="relative">
                 <Calendar className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />

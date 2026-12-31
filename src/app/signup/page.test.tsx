@@ -67,16 +67,12 @@ describe("Signup page", () => {
     await user.tab();
 
     expect(await screen.findByText("Name is required")).toBeInTheDocument();
-    expect(
-      await screen.findByText("Invalid Email Address")
-    ).toBeInTheDocument();
+    expect(await screen.findByText("Invalid Email Address")).toBeInTheDocument();
     expect(
       await screen.findByText(/Password must contain at least 8 characters/)
     ).toBeInTheDocument();
     expect(await screen.findByText("Passwords must match")).toBeInTheDocument();
-    expect(
-      await screen.findByText("You must be at least 13 years old")
-    ).toBeInTheDocument();
+    expect(await screen.findByText("You must be at least 13 years old")).toBeInTheDocument();
   });
 
   it("reformats DOB to MM-DD-YYYY, calls signup, shows toast, and navigates to /login", async () => {

@@ -36,10 +36,7 @@ describe("ProfileImage", () => {
     const { container } = renderWithStore(
       <ProfileImage src="https://example.com/p.png" alt="Alice" />
     );
-    expect(screen.getByAltText("Alice")).toHaveAttribute(
-      "src",
-      "https://example.com/p.png"
-    );
+    expect(screen.getByAltText("Alice")).toHaveAttribute("src", "https://example.com/p.png");
 
     const wrapper = container.firstChild as HTMLElement;
     const label = container.querySelector("label") as HTMLElement;
@@ -58,25 +55,20 @@ describe("ProfileImage", () => {
       .mockResolvedValueOnce({ data: { message: "success" } })
       .mockResolvedValueOnce({ data: mockMyInfo });
 
-    renderWithStore(
-      <ProfileImage src="https://example.com/p.png" alt="Alice" />,
-      {
-        preloadedState: {
-          auth: {
-            userData: null,
-            userToken: "upload-tok",
-            isAuth: true,
-            isError: false,
-            isLoading: false,
-          },
+    renderWithStore(<ProfileImage src="https://example.com/p.png" alt="Alice" />, {
+      preloadedState: {
+        auth: {
+          userData: null,
+          userToken: "upload-tok",
+          isAuth: true,
+          isError: false,
+          isLoading: false,
         },
-      }
-    );
+      },
+    });
 
     const file = new File(["avatar"], "avatar.png", { type: "image/png" });
-    const input = document.getElementById(
-      "profile-image-upload"
-    ) as HTMLInputElement;
+    const input = document.getElementById("profile-image-upload") as HTMLInputElement;
     fireEvent.change(input, { target: { files: [file] } });
 
     await waitFor(() => {
@@ -94,9 +86,7 @@ describe("ProfileImage", () => {
       data: FormData;
     };
     expect(uploadCall.method).toBe("put");
-    expect(uploadCall.url).toBe(
-      "https://linked-posts.routemisr.com/users/upload-photo"
-    );
+    expect(uploadCall.url).toBe("https://linked-posts.routemisr.com/users/upload-photo");
     expect(uploadCall.headers.token).toBe("upload-tok");
     expect(uploadCall.data.get("photo")).toBe(file);
 
@@ -105,14 +95,10 @@ describe("ProfileImage", () => {
 
   it("shows error toast when photo upload fails", async () => {
     requestMock.mockRejectedValueOnce(new Error("upload failed"));
-    renderWithStore(
-      <ProfileImage src="https://example.com/p.png" alt="Alice" />
-    );
+    renderWithStore(<ProfileImage src="https://example.com/p.png" alt="Alice" />);
 
     const file = new File(["avatar"], "avatar.png", { type: "image/png" });
-    const input = document.getElementById(
-      "profile-image-upload"
-    ) as HTMLInputElement;
+    const input = document.getElementById("profile-image-upload") as HTMLInputElement;
     fireEvent.change(input, { target: { files: [file] } });
 
     await waitFor(() => {

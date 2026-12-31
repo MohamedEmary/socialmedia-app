@@ -92,8 +92,7 @@ export default function AddPost({ onNewPostAdded }: AddPostProps) {
     <Card className="w-full max-w-2xl mx-auto mb-3">
       <CardHeader>
         <CardTitle className="text-xl flex items-center">
-          <SquarePen className="inline-block pr-2" size={30} /> Create a New
-          Post
+          <SquarePen className="inline-block pr-2" size={30} /> Create a New Post
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
