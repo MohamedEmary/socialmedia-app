@@ -1,24 +1,40 @@
-import { describe, expect, it, vi, beforeEach } from "vitest";
-import axios from "axios";
-import { createTestStore, mockMyInfo, mockPost } from "@/test/test-utils";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { api } from "@/lib/api";
+import { createTestStore, mockComment, mockMyInfo, mockPost } from "@/test/test-utils";
 import postsReducer, {
   addComment,
+  createPost,
+  deleteComment,
+  deletePost,
   getMyData,
   getMyPosts,
   getPosts,
   getSinglePost,
   resetSinglePost,
+  updateComment,
+  updatePost,
+  uploadProfilePhoto,
 } from "./PostsSlice";
 
-vi.mock("axios", () => ({
-  default: {
-    request: vi.fn(),
-  },
-}));
+vi.mock("@/lib/api", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/api")>();
+  return {
+    ...actual,
+    api: {
+      get: vi.fn(),
+      post: vi.fn(),
+      put: vi.fn(),
+      delete: vi.fn(),
+    },
+  };
+});
 
-const requestMock = vi.mocked(axios.request);
+const getMock = vi.mocked(api.get);
+const postMock = vi.mocked(api.post);
+const putMock = vi.mocked(api.put);
+const deleteMock = vi.mocked(api.delete);
 
-function makeStore() {
+function makeStore(withPosts = false) {
   return createTestStore({
     auth: {
       userData: null,
@@ -27,129 +43,159 @@ function makeStore() {
       isError: false,
       isLoading: false,
     },
+    ...(withPosts
+      ? {
+          posts: {
+            allPosts: [mockPost],
+            myPosts: [mockPost],
+            isLoading: false,
+            isError: false,
+            postComments: null,
+            singlePost: mockPost,
+            myInfo: mockMyInfo,
+            myId: mockMyInfo.user._id,
+          },
+        }
+      : {}),
   });
 }
 
 describe("PostsSlice", () => {
   beforeEach(() => {
-    requestMock.mockReset();
+    getMock.mockReset();
+    postMock.mockReset();
+    putMock.mockReset();
+    deleteMock.mockReset();
   });
 
   it("resets singlePost to null", () => {
-    const store = makeStore();
-    const state = postsReducer(
-      { ...store.getState().posts, singlePost: mockPost },
-      resetSinglePost()
-    );
+    const store = makeStore(true);
+    const state = postsReducer(store.getState().posts, resetSinglePost());
     expect(state.singlePost).toBeNull();
   });
 
-  it("fetches posts with default and custom limit and reverses order", async () => {
+  it("fetches posts, myPosts, singlePost, and myData and handles errors", async () => {
     const post2 = { ...mockPost, id: "post-2" };
-    requestMock.mockResolvedValueOnce({
-      data: { posts: [mockPost, post2] },
-    });
     const store = makeStore();
-    await store.dispatch(getPosts(10));
 
-    expect(requestMock).toHaveBeenCalledWith({
-      url: "https://linked-posts.routemisr.com/posts?limit=10",
-      headers: { token: "tok-1" },
-    });
+    getMock.mockResolvedValueOnce({ data: { posts: [mockPost, post2] } });
+    await store.dispatch(getPosts(10));
+    expect(getMock).toHaveBeenCalledWith("/posts?limit=10", { headers: { token: "tok-1" } });
     expect(store.getState().posts.allPosts?.map((p) => p.id)).toEqual(["post-2", "post-1"]);
 
-    requestMock.mockRejectedValueOnce(new Error("boom"));
-    await store.dispatch(getPosts(25));
+    getMock.mockRejectedValueOnce(new Error("boom"));
+    await store.dispatch(getPosts(undefined));
     expect(store.getState().posts.isError).toBe(true);
-    expect(store.getState().posts.isLoading).toBe(false);
-  });
 
-  it("fetches my posts and handles errors", async () => {
-    const post2 = { ...mockPost, id: "post-2" };
-    requestMock.mockResolvedValueOnce({
-      data: { posts: [mockPost, post2] },
-    });
-    const store = makeStore();
+    getMock.mockResolvedValueOnce({ data: { posts: [mockPost, post2] } });
     await store.dispatch(getMyPosts({ id: "user-1" }));
-
-    expect(requestMock).toHaveBeenCalledWith({
-      url: "https://linked-posts.routemisr.com/users/user-1/posts?limit=25",
+    expect(getMock).toHaveBeenCalledWith("/users/user-1/posts?limit=25", {
       headers: { token: "tok-1" },
     });
     expect(store.getState().posts.myPosts?.map((p) => p.id)).toEqual(["post-2", "post-1"]);
 
-    requestMock.mockRejectedValueOnce(new Error("boom"));
+    getMock.mockRejectedValueOnce(new Error("boom"));
     await store.dispatch(getMyPosts({ id: "user-1", limit: 5 }));
     expect(store.getState().posts.isError).toBe(true);
-  });
 
-  it("fetches a single post and handles errors", async () => {
-    requestMock.mockResolvedValueOnce({
-      data: { message: "success", post: mockPost },
-    });
-    const store = makeStore();
+    getMock.mockResolvedValueOnce({ data: { message: "success", post: mockPost } });
     await store.dispatch(getSinglePost("post-1"));
-
-    expect(requestMock).toHaveBeenCalledWith({
-      url: "https://linked-posts.routemisr.com/posts/post-1",
-      headers: { token: "tok-1" },
-    });
     expect(store.getState().posts.singlePost).toEqual(mockPost);
 
-    requestMock.mockRejectedValueOnce(new Error("not found"));
+    getMock.mockRejectedValueOnce(new Error("not found"));
     await store.dispatch(getSinglePost("missing"));
     expect(store.getState().posts.isError).toBe(true);
-  });
 
-  it("fetches my profile data and handles errors", async () => {
-    requestMock.mockResolvedValueOnce({ data: mockMyInfo });
-    const store = makeStore();
+    getMock.mockResolvedValueOnce({ data: mockMyInfo });
     await store.dispatch(getMyData());
-
-    expect(requestMock).toHaveBeenCalledWith({
-      url: "https://linked-posts.routemisr.com/users/profile-data",
-      headers: { token: "tok-1" },
-    });
-    expect(store.getState().posts.myInfo).toEqual(mockMyInfo);
     expect(store.getState().posts.myId).toBe("user-1");
 
-    requestMock.mockRejectedValueOnce(new Error("unauth"));
+    getMock.mockRejectedValueOnce(new Error("unauth"));
     await store.dispatch(getMyData());
     expect(store.getState().posts.isError).toBe(true);
   });
 
-  it("adds a comment and handles axios error and rejected reducer state", async () => {
-    const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
-    requestMock.mockResolvedValueOnce({
-      data: { message: "success", comments: mockPost.comments },
-    });
-    const store = makeStore();
-    const res = await store.dispatch(addComment({ content: "Nice post", post: "post-1" }));
-    expect(requestMock).toHaveBeenCalledWith({
-      method: "post",
-      url: "https://linked-posts.routemisr.com/comments",
-      headers: { token: "tok-1" },
-      data: { content: "Nice post", post: "post-1" },
-    });
-    expect(res.payload).toEqual({
-      message: "success",
-      comments: mockPost.comments,
-    });
-    expect(store.getState().posts.isLoading).toBe(false);
+  it("creates, updates, and deletes posts in state", async () => {
+    const store = makeStore(true);
+    const file = new File(["img"], "photo.png", { type: "image/png" });
 
-    const err = new Error("comment error");
-    requestMock.mockRejectedValueOnce(err);
-    await store.dispatch(addComment({ content: "Fail", post: "post-1" }));
-    expect(logSpy).toHaveBeenCalledWith(err);
-    logSpy.mockRestore();
+    postMock.mockResolvedValueOnce({ data: { message: "success" } });
+    const created = await store.dispatch(createPost({ body: "New", image: file }));
+    expect(createPost.fulfilled.match(created)).toBe(true);
 
-    const pending = postsReducer(store.getState().posts, {
-      type: addComment.pending.type,
+    postMock.mockResolvedValueOnce({ data: { message: "failed" } });
+    const badCreate = await store.dispatch(createPost({ body: "New" }));
+    expect(createPost.rejected.match(badCreate)).toBe(true);
+
+    putMock.mockResolvedValueOnce({
+      data: { message: "success", post: { image: "https://example.com/updated.png" } },
     });
-    expect(pending.isLoading).toBe(true);
+    await store.dispatch(updatePost({ postId: "post-1", body: "Edited", image: file }));
+    expect(store.getState().posts.allPosts?.[0].body).toBe("Edited");
+    expect(store.getState().posts.myPosts?.[0].image).toBe("https://example.com/updated.png");
+    expect(store.getState().posts.singlePost?.body).toBe("Edited");
 
-    const rejected = postsReducer(pending, { type: addComment.rejected.type });
-    expect(rejected.isError).toBe(true);
-    expect(rejected.isLoading).toBe(false);
+    putMock.mockRejectedValueOnce(new Error("update error"));
+    const failedUpdate = await store.dispatch(updatePost({ postId: "post-1", body: "X" }));
+    expect(updatePost.rejected.match(failedUpdate)).toBe(true);
+
+    deleteMock.mockResolvedValueOnce({ data: { message: "success" } });
+    await store.dispatch(deletePost("post-1"));
+    expect(store.getState().posts.allPosts).toEqual([]);
+    expect(store.getState().posts.myPosts).toEqual([]);
+    expect(store.getState().posts.singlePost).toBeNull();
+
+    deleteMock.mockRejectedValueOnce(new Error("delete error"));
+    const failedDelete = await store.dispatch(deletePost("post-2"));
+    expect(deletePost.rejected.match(failedDelete)).toBe(true);
+  });
+
+  it("adds, updates, and deletes comments across post lists and uploads profile photo", async () => {
+    const store = makeStore(true);
+    const added = { ...mockComment, _id: "comment-3", content: "Added" };
+
+    postMock.mockResolvedValueOnce({
+      data: { message: "success", comments: [...mockPost.comments, added] },
+    });
+    await store.dispatch(addComment({ content: "Added", post: "post-1" }));
+    expect(store.getState().posts.allPosts?.[0].comments).toHaveLength(3);
+    expect(store.getState().posts.singlePost?.comments).toHaveLength(3);
+
+    postMock.mockRejectedValueOnce(new Error("comment fail"));
+    const badAdd = await store.dispatch(addComment({ content: "X", post: "post-1" }));
+    expect(addComment.rejected.match(badAdd)).toBe(true);
+
+    putMock.mockResolvedValueOnce({ data: { message: "success" } });
+    await store.dispatch(
+      updateComment({ commentId: "comment-1", postId: "post-1", content: "Edited comment" })
+    );
+    expect(store.getState().posts.allPosts?.[0].comments[0].content).toBe("Edited comment");
+
+    putMock.mockRejectedValueOnce(new Error("bad comment"));
+    const badUpdate = await store.dispatch(
+      updateComment({ commentId: "comment-1", postId: "post-1", content: "X" })
+    );
+    expect(updateComment.rejected.match(badUpdate)).toBe(true);
+
+    deleteMock.mockResolvedValueOnce({ data: { message: "success" } });
+    await store.dispatch(deleteComment({ commentId: "comment-1", postId: "post-1" }));
+    expect(store.getState().posts.allPosts?.[0].comments.some((c) => c._id === "comment-1")).toBe(
+      false
+    );
+
+    deleteMock.mockRejectedValueOnce(new Error("del comment fail"));
+    const badDel = await store.dispatch(
+      deleteComment({ commentId: "comment-2", postId: "post-1" })
+    );
+    expect(deleteComment.rejected.match(badDel)).toBe(true);
+
+    const photo = new File(["avatar"], "a.png", { type: "image/png" });
+    putMock.mockResolvedValueOnce({ data: { message: "success" } });
+    const okPhoto = await store.dispatch(uploadProfilePhoto(photo));
+    expect(uploadProfilePhoto.fulfilled.match(okPhoto)).toBe(true);
+
+    putMock.mockRejectedValueOnce(new Error("upload fail"));
+    const badPhoto = await store.dispatch(uploadProfilePhoto(photo));
+    expect(uploadProfilePhoto.rejected.match(badPhoto)).toBe(true);
   });
 });

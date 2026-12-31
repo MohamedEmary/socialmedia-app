@@ -1,19 +1,18 @@
-import { CardHeader } from "@/components/ui/card";
+import { MoreHorizontal } from "lucide-react";
+import { User } from "@/app/types/post.types";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { MoreHorizontal } from "lucide-react";
+import { CardHeader } from "@/components/ui/card";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { useHandleOpenPost } from "@/lib/utils";
-import axios from "axios";
 import { toast } from "@/hooks/use-toast";
-import { User } from "@/app/types/post.types";
-import { useSelector } from "react-redux";
-import { RootState } from "@/lib/Redux/ReduxStore";
+import { deletePost } from "@/lib/Redux/PostsSlice";
+import { useAppDispatch, useAppSelector } from "@/lib/Redux/ReduxStore";
+import { useHandleOpenPost } from "@/lib/utils";
 
 interface PostHeaderProps {
   user: User;
@@ -25,6 +24,9 @@ interface PostHeaderProps {
 
 export default function PostHeader({ user, createdAt, postId, onEdit, onDelete }: PostHeaderProps) {
   const handleOpenPost = useHandleOpenPost();
+  const dispatch = useAppDispatch();
+  const myId = useAppSelector((state) => state.posts.myId);
+
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);
     return date.toLocaleDateString("en-US", {
@@ -34,52 +36,40 @@ export default function PostHeader({ user, createdAt, postId, onEdit, onDelete }
     });
   };
 
-  const myId = useSelector((state: RootState) => state.posts.myId);
-
-  const handleRemovePost = () => {
-    const config = {
-      method: "delete",
-      url: `https://linked-posts.routemisr.com/posts/${postId}`,
-      headers: {
-        token: typeof window !== "undefined" ? localStorage.getItem("token") : null,
-      },
-    };
-
-    axios
-      .request(config)
-      .then((response) => {
-        if (response.data.message === "success") {
-          toast({
-            title: "Success",
-            description: "Post deleted successfully",
-            variant: "success",
-          });
-          onDelete();
-        }
-      })
-      .catch(() => {
-        toast({
-          title: "Error",
-          description: "An error occurred while deleting the post",
-          variant: "destructive",
-        });
+  const handleRemovePost = async () => {
+    const result = await dispatch(deletePost(postId));
+    if (deletePost.fulfilled.match(result)) {
+      toast({
+        title: "Success",
+        description: "Post deleted successfully",
+        variant: "success",
       });
+      onDelete();
+      return;
+    }
+
+    toast({
+      title: "Error",
+      description: result.payload || "An error occurred while deleting the post",
+      variant: "destructive",
+    });
   };
 
   return (
     <CardHeader className="flex flex-row items-center gap-4">
       <Avatar>
-        <AvatarImage src={user.photo || ""} alt={user.name || ""} className="object-cover" />
+        <AvatarImage src={user.photo || undefined} alt={user.name || ""} className="object-cover" />
         <AvatarFallback>{user.name?.[0] || ""}</AvatarFallback>
       </Avatar>
       <div className="flex-1">
         <h2 className="text-lg font-semibold">{user.name}</h2>
-        <p
-          className="text-sm text-gray-500 cursor-pointer inline-block"
+        <button
+          type="button"
+          className="text-sm text-gray-500 cursor-pointer inline-block hover:underline"
           onClick={() => handleOpenPost(postId)}
         >
           {formatDate(createdAt)}
-        </p>
+        </button>
       </div>
       <div className="flex items-center gap-2">
         {user._id === myId && (
@@ -92,7 +82,7 @@ export default function PostHeader({ user, createdAt, postId, onEdit, onDelete }
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuItem onClick={onEdit}>Edit</DropdownMenuItem>
-              <DropdownMenuItem onClick={handleRemovePost}>Delete</DropdownMenuItem>
+              <DropdownMenuItem onClick={() => void handleRemovePost()}>Delete</DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         )}

@@ -1,36 +1,40 @@
-import { describe, expect, it, vi, beforeEach } from "vitest";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import axios from "axios";
-import Page from "./page";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { api } from "@/lib/api";
 import { renderWithStore } from "@/test/test-utils";
+import Page from "./page";
 
-const pushMock = vi.fn();
-const replaceMock = vi.fn();
-const toastMock = vi.fn();
+const pushMock = vi.fn<(path: string) => void>();
+const replaceMock = vi.fn<(path: string) => void>();
+const toastMock = vi.fn<(arg: unknown) => void>();
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: pushMock, replace: replaceMock }),
 }));
 
-vi.mock("axios", () => ({
-  default: {
-    request: vi.fn(),
-  },
-}));
+vi.mock("@/lib/api", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/api")>();
+  return {
+    ...actual,
+    api: {
+      post: vi.fn(),
+    },
+  };
+});
 
 vi.mock("@/hooks/use-toast", () => ({
-  toast: (...args: unknown[]) => toastMock(...args),
+  toast: (...args: [unknown]) => toastMock(...args),
 }));
 
-const requestMock = vi.mocked(axios.request);
+const apiPostMock = vi.mocked(api.post);
 
 describe("Signup page", () => {
   beforeEach(() => {
     pushMock.mockClear();
     replaceMock.mockClear();
     toastMock.mockClear();
-    requestMock.mockReset();
+    apiPostMock.mockReset();
   });
 
   it("redirects to / when already authenticated", () => {
@@ -77,7 +81,7 @@ describe("Signup page", () => {
 
   it("reformats DOB to MM-DD-YYYY, calls signup, shows toast, and navigates to /login", async () => {
     const user = userEvent.setup();
-    requestMock.mockResolvedValueOnce({ data: { message: "success" } });
+    apiPostMock.mockResolvedValueOnce({ data: { message: "success" } });
     renderWithStore(<Page />);
 
     await user.type(screen.getByLabelText("Name"), "Alice Example");
@@ -91,18 +95,13 @@ describe("Signup page", () => {
     await user.click(screen.getByRole("button", { name: "Register" }));
 
     await waitFor(() => expect(pushMock).toHaveBeenCalledWith("/login"));
-    expect(requestMock).toHaveBeenCalledWith({
-      method: "post",
-      url: "https://linked-posts.routemisr.com/users/signup",
-      headers: { "Content-Type": "application/json" },
-      data: {
-        name: "Alice Example",
-        email: "alice@example.com",
-        password: "Strong1!",
-        rePassword: "Strong1!",
-        dateOfBirth: "05-15-2000",
-        gender: "female",
-      },
+    expect(apiPostMock).toHaveBeenCalledWith("/users/signup", {
+      name: "Alice Example",
+      email: "alice@example.com",
+      password: "Strong1!",
+      rePassword: "Strong1!",
+      dateOfBirth: "05-15-2000",
+      gender: "female",
     });
     expect(toastMock).toHaveBeenCalledWith({
       variant: "success",
@@ -113,7 +112,7 @@ describe("Signup page", () => {
 
   it("shows error toast when signup fails", async () => {
     const user = userEvent.setup();
-    requestMock.mockResolvedValueOnce({ data: { message: "error" } });
+    apiPostMock.mockRejectedValueOnce(new Error("Something went wrong! please try again"));
     renderWithStore(<Page />);
 
     await user.type(screen.getByLabelText("Name"), "Alice Example");

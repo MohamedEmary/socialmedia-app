@@ -5,7 +5,7 @@ Yap is a social media web application built with Next.js, React, Redux Toolkit, 
 ## Features
 
 - Sign up, log in, and log out with a token stored in `localStorage`
-- Demo Login button on `/login` for quick access
+- Optional Demo Login button backed by `/api/demo-login`
 - Create, edit, and delete posts with optional image uploads
 - Create, edit, and delete comments
 - View a single post page with all comments
@@ -22,15 +22,15 @@ Yap is a social media web application built with Next.js, React, Redux Toolkit, 
 
 ## Backend API
 
-The app calls the public API at `https://linked-posts.routemisr.com`. No local backend or environment variables are required.
+The app calls `NEXT_PUBLIC_API_URL` (default `https://linked-posts.routemisr.com`). Copy `.env.example` to `.env.local` if you want to override the API URL or configure server-side demo login (`DEMO_LOGIN_EMAIL` and `DEMO_LOGIN_PASSWORD`). Without those two variables, `POST /api/demo-login` returns HTTP 503.
 
 ## Project structure
 
-- `src/app`: routes (`/`, `/login`, `/signup`, `/profile`, `/post/[id]`), layout, global styles, fonts, and shared TypeScript types
+- `src/app`: routes (`/`, `/login`, `/signup`, `/profile`, `/post/[id]`), `/api/demo-login`, Server Component layout, global styles, fonts, and shared TypeScript types
 - `src/assets`: static assets such as the logo image
-- `src/components`: app components and `src/components/ui` shadcn/ui primitives
-- `src/hooks`: custom hooks (`use-toast.ts`)
-- `src/lib`: Redux store and slices (`src/lib/Redux`), class and routing helpers (`utils.ts`), and `withAuth.tsx`
+- `src/components`: app components, `providers.tsx`, and `src/components/ui` shadcn/ui primitives
+- `src/hooks`: custom hooks (`use-auth-guard.ts`, `use-toast.ts`)
+- `src/lib`: shared Axios client (`api.ts`), Redux store and slices (`src/lib/Redux`), and class/routing helpers (`utils.ts`)
 - `src/types`: ambient Next.js type references for clean typechecking
 
 ## Prerequisites
@@ -70,3 +70,6 @@ pnpm dev
 - `pnpm typecheck`: run `tsc --noEmit`
 - `pnpm format`: format files with Oxfmt
 - `pnpm format:check`: check formatting with Oxfmt
+- `pnpm test`: run Vitest tests
+- `pnpm test:watch`: run Vitest in watch mode
+- `pnpm test:coverage`: run Vitest with v8 coverage

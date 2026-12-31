@@ -1,36 +1,55 @@
-import { describe, expect, it, vi, beforeEach } from "vitest";
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import axios from "axios";
-import Page from "./page";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { api } from "@/lib/api";
 import { renderWithStore } from "@/test/test-utils";
+import Page from "./page";
 
-const pushMock = vi.fn();
-const replaceMock = vi.fn();
-const toastMock = vi.fn();
+const pushMock = vi.fn<(path: string) => void>();
+const replaceMock = vi.fn<(path: string) => void>();
+const toastMock = vi.fn<(arg: unknown) => void>();
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: pushMock, replace: replaceMock }),
 }));
 
-vi.mock("axios", () => ({
-  default: {
-    request: vi.fn(),
-  },
-}));
+vi.mock("@/lib/api", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/api")>();
+  return {
+    ...actual,
+    api: {
+      post: vi.fn(),
+    },
+  };
+});
+
+vi.mock("axios", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("axios")>();
+  return {
+    ...actual,
+    default: {
+      ...actual.default,
+      post: vi.fn(),
+      isAxiosError: actual.default.isAxiosError,
+    },
+  };
+});
 
 vi.mock("@/hooks/use-toast", () => ({
-  toast: (...args: unknown[]) => toastMock(...args),
+  toast: (...args: [unknown]) => toastMock(...args),
 }));
 
-const requestMock = vi.mocked(axios.request);
+const apiPostMock = vi.mocked(api.post);
+const axiosPostMock = vi.mocked(axios.post);
 
 describe("Login page", () => {
   beforeEach(() => {
     pushMock.mockClear();
     replaceMock.mockClear();
     toastMock.mockClear();
-    requestMock.mockReset();
+    apiPostMock.mockReset();
+    axiosPostMock.mockReset();
     localStorage.clear();
   });
 
@@ -69,7 +88,7 @@ describe("Login page", () => {
 
   it("logs in on valid form submit and navigates to /", async () => {
     const user = userEvent.setup();
-    requestMock.mockResolvedValueOnce({
+    apiPostMock.mockResolvedValueOnce({
       data: { message: "success", token: "jwt-ok" },
     });
     renderWithStore(<Page />);
@@ -79,17 +98,15 @@ describe("Login page", () => {
     await user.click(screen.getByRole("button", { name: "Login" }));
 
     await waitFor(() => expect(pushMock).toHaveBeenCalledWith("/"));
-    expect(requestMock).toHaveBeenCalledWith({
-      method: "post",
-      url: "https://linked-posts.routemisr.com/users/signin",
-      headers: { "Content-Type": "application/json" },
-      data: { email: "alice@example.com", password: "test-password" },
+    expect(apiPostMock).toHaveBeenCalledWith("/users/signin", {
+      email: "alice@example.com",
+      password: "test-password",
     });
   });
 
   it("shows destructive toast on failed login", async () => {
     const user = userEvent.setup();
-    requestMock.mockResolvedValueOnce({ data: { message: "failed" } });
+    apiPostMock.mockRejectedValueOnce(new Error("incorrect email or password"));
     renderWithStore(<Page />);
 
     await user.type(screen.getByLabelText("Email"), "alice@example.com");
@@ -106,10 +123,10 @@ describe("Login page", () => {
     expect(pushMock).not.toHaveBeenCalled();
   });
 
-  it("triggers login request and loading state via Demo Login button", async () => {
+  it("calls /api/demo-login via Demo Login button and shows error on failure", async () => {
     const user = userEvent.setup();
     let resolveRequest!: (value: unknown) => void;
-    requestMock.mockReturnValueOnce(
+    axiosPostMock.mockReturnValueOnce(
       new Promise((resolve) => {
         resolveRequest = resolve;
       }) as never
@@ -120,18 +137,19 @@ describe("Login page", () => {
     await user.click(demoButton);
 
     expect(demoButton).toBeDisabled();
-    expect(requestMock).toHaveBeenCalledTimes(1);
-    const callArg = requestMock.mock.calls[0][0] as {
-      method: string;
-      url: string;
-      data: { email: string; password: string };
-    };
-    expect(callArg.method).toBe("post");
-    expect(callArg.url).toBe("https://linked-posts.routemisr.com/users/signin");
-    expect(callArg.data.email).toBeTruthy();
-    expect(callArg.data.password).toBeTruthy();
+    expect(axiosPostMock).toHaveBeenCalledWith("/api/demo-login");
 
     resolveRequest({ data: { message: "success", token: "demo-tok" } });
     await waitFor(() => expect(pushMock).toHaveBeenCalledWith("/"));
+
+    axiosPostMock.mockRejectedValueOnce(new Error("Demo login is not configured"));
+    await user.click(screen.getByRole("button", { name: "Demo Login" }));
+    await waitFor(() => {
+      expect(toastMock).toHaveBeenCalledWith({
+        variant: "destructive",
+        title: "Error",
+        description: "Demo login is not configured",
+      });
+    });
   });
 });

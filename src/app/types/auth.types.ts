@@ -19,3 +19,12 @@ export interface signupData {
   dateOfBirth: string;
   gender: string;
 }
+
+export interface LoginResponse {
+  message: string;
+  token: string;
+}
+
+export interface SignupResponse {
+  message: string;
+}

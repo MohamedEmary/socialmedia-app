@@ -1,15 +1,16 @@
 "use client";
 
-import { useState, ChangeEvent } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { ChangeEvent, useEffect, useState } from "react";
+import Image from "next/image";
+import { ImagePlus, SquarePen, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { ImagePlus, SquarePen, X } from "lucide-react";
-import Image from "next/image";
-import axios from "axios";
+import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/hooks/use-toast";
+import { createPost } from "@/lib/Redux/PostsSlice";
+import { useAppDispatch } from "@/lib/Redux/ReduxStore";
 
 interface AddPostProps {
   onNewPostAdded?: () => void;
@@ -19,22 +20,27 @@ export default function AddPost({ onNewPostAdded }: AddPostProps) {
   const [postText, setBody] = useState("");
   const [image, setImage] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
-  let token: string | null = null;
+  const dispatch = useAppDispatch();
 
-  if (typeof window !== "undefined") {
-    token = localStorage.getItem("token");
-  }
+  useEffect(() => {
+    return () => {
+      if (imagePreview) {
+        URL.revokeObjectURL(imagePreview);
+      }
+    };
+  }, [imagePreview]);
 
   const handleBodyChange = (e: ChangeEvent<HTMLTextAreaElement>) => {
     setBody(e.target.value);
   };
 
   const handleImageChange = (e: ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files[0]) {
-      const file = e.target.files[0];
-      setImage(file);
-      setImagePreview(URL.createObjectURL(file));
+    const file = e.target.files?.[0];
+    if (!file) {
+      return;
     }
+    setImage(file);
+    setImagePreview(URL.createObjectURL(file));
   };
 
   const handleRemoveImage = () => {
@@ -42,50 +48,31 @@ export default function AddPost({ onNewPostAdded }: AddPostProps) {
     setImagePreview(null);
   };
 
-  const handleSubmit = () => {
-    if (postText.trim()) {
-      const data = new FormData();
-
-      data.append("body", postText);
-      if (image) {
-        data.append("image", image);
-      }
-
-      const config = {
-        method: "post",
-        url: "https://linked-posts.routemisr.com/posts",
-        headers: {
-          token: token,
-        },
-        data: data,
-      };
-
-      axios
-        .request(config)
-        .then((response) => {
-          if (response.data.message === "success") {
-            toast({
-              title: "Success",
-              variant: "success",
-              description: "Your post has been created successfully.",
-            });
-            if (onNewPostAdded) {
-              onNewPostAdded();
-            }
-          }
-        })
-        .catch(() => {
-          toast({
-            title: "Error",
-            variant: "destructive",
-            description: "An error occurred while creating your post.",
-          });
-        });
-
-      setBody("");
-      setImage(null);
-      setImagePreview(null);
+  const handleSubmit = async () => {
+    const trimmed = postText.trim();
+    if (!trimmed) {
+      return;
     }
+
+    const result = await dispatch(createPost({ body: trimmed, image }));
+    if (createPost.fulfilled.match(result)) {
+      toast({
+        title: "Success",
+        variant: "success",
+        description: "Your post has been created successfully.",
+      });
+      onNewPostAdded?.();
+    } else {
+      toast({
+        title: "Error",
+        variant: "destructive",
+        description: result.payload || "An error occurred while creating your post.",
+      });
+    }
+
+    setBody("");
+    setImage(null);
+    setImagePreview(null);
   };
 
   return (
@@ -109,16 +96,11 @@ export default function AddPost({ onNewPostAdded }: AddPostProps) {
         <div className="flex items-center space-x-2">
           {imagePreview && (
             <div className="relative w-20 h-20">
-              <Image
-                src={imagePreview}
-                alt="Preview"
-                layout="fill"
-                objectFit="cover"
-                className="rounded-md"
-              />
+              <Image src={imagePreview} alt="Preview" fill className="rounded-md object-cover" />
               <Button
                 variant="destructive"
                 size="icon"
+                aria-label="Remove image"
                 className="absolute -top-2 -right-2 h-6 w-6 rounded-full"
                 onClick={handleRemoveImage}
               >
@@ -128,7 +110,7 @@ export default function AddPost({ onNewPostAdded }: AddPostProps) {
           )}
         </div>
         <div className="flex justify-between items-center">
-          <Button onClick={handleSubmit} disabled={!postText.trim()}>
+          <Button onClick={() => void handleSubmit()} disabled={!postText.trim()}>
             Post
           </Button>
           <div className="flex items-center space-x-2">

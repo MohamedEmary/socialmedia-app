@@ -1,99 +1,87 @@
 "use client";
+
+import { useRouter } from "next/navigation";
 import { useFormik } from "formik";
+import { AtSign, Calendar, Lock, User, UserPlus } from "lucide-react";
 import * as yup from "yup";
-import { AtSign, Lock, User, Calendar, UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { signup } from "@/lib/Redux/AuthSlice";
-import { useDispatch, useSelector } from "react-redux";
-import { signupData } from "../types/auth.types";
-import reduxStore, { RootState } from "@/lib/Redux/ReduxStore";
-import { useRouter } from "next/navigation";
-import { toast } from "@/hooks/use-toast";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { useEffect } from "react";
+import { useAuthGuard } from "@/hooks/use-auth-guard";
+import { toast } from "@/hooks/use-toast";
+import { signup } from "@/lib/Redux/AuthSlice";
+import { useAppDispatch } from "@/lib/Redux/ReduxStore";
+import { signupData } from "../types/auth.types";
+
+function getMinimumBirthDate() {
+  const date = new Date();
+  date.setFullYear(date.getFullYear() - 13);
+  return date;
+}
+
+const minDate = getMinimumBirthDate();
+const formattedMinDate = minDate.toISOString().split("T")[0];
+
+const signupSchema = yup.object().shape({
+  name: yup.string().required("Name is required"),
+  email: yup.string().email("Invalid Email Address").required("Email is required"),
+  password: yup
+    .string()
+    .required("Password is required")
+    .matches(
+      /^(?=.*?[A-Z])(?=.*?[a-z])(?=.*?[0-9])(?=.*?[#?!@$%^&*-]).{8,}$/,
+      "Password must contain at least 8 characters, including uppercase, lowercase letters, numbers, and special characters"
+    ),
+  rePassword: yup
+    .string()
+    .required("Password Confirmation is required")
+    .oneOf([yup.ref("password")], "Passwords must match"),
+  dateOfBirth: yup
+    .date()
+    .max(minDate, "You must be at least 13 years old")
+    .required("Date of Birth is required"),
+  gender: yup.string().required("Gender is required").oneOf(["male", "female"]),
+});
 
 export default function Page() {
-  const minDate = new Date();
-  minDate.setFullYear(minDate.getFullYear() - 13);
-
-  const formattedMinDate = minDate.toISOString().split("T")[0];
-
-  const schema = yup.object().shape({
-    name: yup.string().required("Name is required"),
-
-    email: yup.string().email("Invalid Email Address").required("Email is required"),
-
-    password: yup
-      .string()
-      .required("Password is required")
-      .matches(
-        /^(?=.*?[A-Z])(?=.*?[a-z])(?=.*?[0-9])(?=.*?[#?!@$%^&*-]).{8,}$/,
-        "Password must contain at least 8 characters, including uppercase, lowercase letters, numbers, and special characters"
-      ),
-
-    rePassword: yup
-      .string()
-      .required("Password Confirmation is required")
-      .oneOf([yup.ref("password")], "Passwords must match"),
-
-    dateOfBirth: yup
-      .date()
-      .max(minDate, "You must be at least 13 years old")
-      .required("Date of Birth is required"),
-
-    gender: yup.string().required("Gender is required").oneOf(["male", "female"]),
-  });
-
-  const dispatch = useDispatch<typeof reduxStore.dispatch>();
+  const dispatch = useAppDispatch();
   const router = useRouter();
+  useAuthGuard("guest");
 
-  const initialValues: signupData = {
-    email: "",
-    password: "",
-    rePassword: "",
-    name: "",
-    dateOfBirth: "",
-    gender: "",
-  };
-
-  const formik = useFormik({
-    initialValues: initialValues,
-    validationSchema: schema,
-    onSubmit: (values: signupData) => {
+  const formik = useFormik<signupData>({
+    initialValues: {
+      email: "",
+      password: "",
+      rePassword: "",
+      name: "",
+      dateOfBirth: "",
+      gender: "",
+    },
+    validationSchema: signupSchema,
+    onSubmit: async (values) => {
       const [year, month, day] = values.dateOfBirth.split("-");
-      const formattedDate = `${month}-${day}-${year}`;
-      const formattedValues = { ...values, dateOfBirth: formattedDate };
+      const formattedValues = { ...values, dateOfBirth: `${month}-${day}-${year}` };
 
-      dispatch(signup(formattedValues)).then((msg) => {
-        const message: string = msg.payload.message;
-        if (message === "success") {
-          toast({
-            variant: "success",
-            title: "Success",
-            description: "account created successfully! please login",
-          });
-          router.push("/login");
-        } else {
-          toast({
-            variant: "destructive",
-            title: "Error",
-            description: "Something went wrong! please try again",
-          });
-        }
+      const result = await dispatch(signup(formattedValues));
+      if (signup.fulfilled.match(result)) {
+        toast({
+          variant: "success",
+          title: "Success",
+          description: "account created successfully! please login",
+        });
+        router.push("/login");
+        return;
+      }
+
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: result.payload || "Something went wrong! please try again",
       });
     },
   });
-
-  const isAuth = useSelector((state: RootState) => state.auth.isAuth);
-
-  useEffect(() => {
-    if (isAuth) {
-      router.replace("/");
-    }
-  }, [isAuth, router]);
 
   return (
     <Card className="w-full sm:w-[400px] mx-auto md:mt-32">
@@ -221,7 +209,9 @@ export default function Page() {
 
               <RadioGroup
                 value={formik.values.gender}
-                onValueChange={(value) => formik.setFieldValue("gender", value)}
+                onValueChange={(value) => {
+                  void formik.setFieldValue("gender", value);
+                }}
                 id="gender"
                 name="gender"
                 required

@@ -1,5 +1,12 @@
-import { authState, loginData, signupData } from "@/app/types/auth.types";
-import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
+import {
+  authState,
+  loginData,
+  LoginResponse,
+  signupData,
+  SignupResponse,
+} from "@/app/types/auth.types";
+import { api, getApiErrorMessage } from "@/lib/api";
+import { createAsyncThunk, createSlice, type PayloadAction } from "@reduxjs/toolkit";
 import axios from "axios";
 
 const getInitialToken = () => {
@@ -9,14 +16,7 @@ const getInitialToken = () => {
   return null;
 };
 
-const getInitialAuth = () => {
-  if (typeof window !== "undefined") {
-    if (localStorage.getItem("token") !== null) {
-      return true;
-    }
-  }
-  return false;
-};
+const getInitialAuth = () => getInitialToken() !== null;
 
 const initialState: authState = {
   userData: null,
@@ -26,88 +26,99 @@ const initialState: authState = {
   isLoading: false,
 };
 
-export const login = createAsyncThunk(
+export const login = createAsyncThunk<LoginResponse, loginData, { rejectValue: string }>(
   "auth/login",
-
-  (data: loginData) => {
-    const config = {
-      method: "post",
-      url: "https://linked-posts.routemisr.com/users/signin",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      data: data,
-    };
-
-    return axios
-      .request(config)
-      .then((response) => response.data)
-      .catch((error) => error);
+  async (data, { rejectWithValue }) => {
+    try {
+      const response = await api.post<LoginResponse>("/users/signin", data);
+      return response.data;
+    } catch (error) {
+      return rejectWithValue(getApiErrorMessage(error, "Incorrect email or password"));
+    }
   }
 );
 
-export const signup = createAsyncThunk(
+export const demoLogin = createAsyncThunk<LoginResponse, void, { rejectValue: string }>(
+  "auth/demoLogin",
+  async (_, { rejectWithValue }) => {
+    try {
+      const response = await axios.post<LoginResponse>("/api/demo-login");
+      return response.data;
+    } catch (error) {
+      return rejectWithValue(getApiErrorMessage(error, "Demo login is unavailable"));
+    }
+  }
+);
+
+export const signup = createAsyncThunk<SignupResponse, signupData, { rejectValue: string }>(
   "auth/signup",
-
-  (data: signupData) => {
-    const config = {
-      method: "post",
-      url: "https://linked-posts.routemisr.com/users/signup",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      data: data,
-    };
-
-    return axios
-      .request(config)
-      .then((response) => response.data)
-      .catch((error) => error);
+  async (data, { rejectWithValue }) => {
+    try {
+      const response = await api.post<SignupResponse>("/users/signup", data);
+      return response.data;
+    } catch (error) {
+      return rejectWithValue(getApiErrorMessage(error, "Something went wrong! please try again"));
+    }
   }
 );
+
+function applyAuthenticatedState(state: authState, action: PayloadAction<LoginResponse>) {
+  state.isLoading = false;
+  if (!action.payload.token) {
+    state.isError = true;
+    return;
+  }
+
+  state.isError = false;
+  state.userToken = action.payload.token;
+  state.isAuth = true;
+  if (typeof window !== "undefined") {
+    localStorage.setItem("token", action.payload.token);
+  }
+}
 
 const authSlice = createSlice({
   name: "auth",
-  initialState: initialState,
+  initialState,
   reducers: {
-    clearUserData: (prev) => {
-      prev.userData = null;
-      prev.userToken = null;
-      prev.isAuth = false;
+    clearUserData: (state) => {
+      state.userData = null;
+      state.userToken = null;
+      state.isAuth = false;
+      state.isError = false;
       if (typeof window !== "undefined") {
         localStorage.removeItem("token");
       }
     },
   },
-
   extraReducers: (builder) => {
-    builder.addCase(login.fulfilled, (state, action) => {
-      state.isError = false;
-      state.isLoading = false;
-      state.userToken = action.payload.token;
-      if (typeof window !== "undefined") {
-        localStorage.setItem("token", action.payload.token);
-      }
-      state.isAuth = true;
-    });
     builder.addCase(login.pending, (state) => {
       state.isError = false;
       state.isLoading = true;
     });
+    builder.addCase(login.fulfilled, applyAuthenticatedState);
     builder.addCase(login.rejected, (state) => {
       state.isError = true;
       state.isLoading = false;
     });
 
-    // =====================================
-
-    builder.addCase(signup.fulfilled, (state) => {
+    builder.addCase(demoLogin.pending, (state) => {
       state.isError = false;
+      state.isLoading = true;
+    });
+    builder.addCase(demoLogin.fulfilled, applyAuthenticatedState);
+    builder.addCase(demoLogin.rejected, (state) => {
+      state.isError = true;
       state.isLoading = false;
     });
+
     builder.addCase(signup.pending, (state) => {
       state.isError = false;
       state.isLoading = true;
+    });
+    builder.addCase(signup.fulfilled, (state) => {
+      state.isError = false;
+      state.isLoading = false;
     });
     builder.addCase(signup.rejected, (state) => {
       state.isError = true;

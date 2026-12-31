@@ -1,6 +1,9 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useEffect, useSyncExternalStore } from "react";
 import { LogIn, LogOut, User, UserPlus } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -11,20 +14,16 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import Image from "next/image";
+import { clearUserData } from "@/lib/Redux/AuthSlice";
+import { getMyData } from "@/lib/Redux/PostsSlice";
+import { useAppDispatch, useAppSelector } from "@/lib/Redux/ReduxStore";
 import logo from "../assets/logo.png";
 import { ModeToggle } from "./ui/dark-toggle";
-import { useEffect, useSyncExternalStore } from "react";
-import { useDispatch, useSelector } from "react-redux";
-import reduxStore, { RootState } from "@/lib/Redux/ReduxStore";
-import { getMyData } from "@/lib/Redux/PostsSlice";
-import { usePathname } from "next/navigation";
-import { clearUserData } from "@/lib/Redux/AuthSlice";
 
 export function Navbar() {
-  const dispatch = useDispatch<typeof reduxStore.dispatch>();
-  const isAuth = useSelector((state: RootState) => state.auth.isAuth);
-  const myInfo = useSelector((state: RootState) => state.posts.myInfo);
+  const dispatch = useAppDispatch();
+  const isAuth = useAppSelector((state) => state.auth.isAuth);
+  const myInfo = useAppSelector((state) => state.posts.myInfo);
   const currentPath = usePathname();
   const isMounted = useSyncExternalStore(
     () => () => {},
@@ -38,7 +37,7 @@ export function Navbar() {
 
   useEffect(() => {
     if (isAuth) {
-      dispatch(getMyData());
+      void dispatch(getMyData());
     }
   }, [isAuth, dispatch]);
 
@@ -62,8 +61,8 @@ export function Navbar() {
               <Button variant="outline" className="relative h-8 w-8 rounded-full">
                 <Avatar className="h-8 w-8">
                   <AvatarImage
-                    src={myInfo ? myInfo.user.photo : ""}
-                    alt={myInfo ? myInfo.user.name : ""}
+                    src={myInfo?.user.photo}
+                    alt={myInfo?.user.name || ""}
                     className="object-cover"
                   />
                   <AvatarFallback>UN</AvatarFallback>
@@ -87,14 +86,14 @@ export function Navbar() {
             </DropdownMenuContent>
           </DropdownMenu>
         ) : currentPath === "/login" ? (
-          <Button variant="outline">
-            <Link href="/signup">
+          <Button variant="outline" asChild>
+            <Link href="/signup" aria-label="Sign up">
               <UserPlus />
             </Link>
           </Button>
         ) : currentPath === "/signup" ? (
-          <Button variant="outline">
-            <Link href="/login">
+          <Button variant="outline" asChild>
+            <Link href="/login" aria-label="Log in">
               <LogIn />
             </Link>
           </Button>

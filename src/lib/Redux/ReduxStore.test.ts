@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import reduxStore from "./ReduxStore";
+import reduxStore, { useAppDispatch, useAppSelector } from "./ReduxStore";
 
 describe("ReduxStore", () => {
-  it("configures auth and posts reducers with default state", () => {
+  it("configures auth and posts reducers and exports typed hooks", () => {
     const state = reduxStore.getState();
     expect(state.auth).toEqual({
       userData: null,
@@ -21,5 +21,7 @@ describe("ReduxStore", () => {
       myInfo: null,
       myId: null,
     });
+    expect(typeof useAppDispatch).toBe("function");
+    expect(typeof useAppSelector).toBe("function");
   });
 });

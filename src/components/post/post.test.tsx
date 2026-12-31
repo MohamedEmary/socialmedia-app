@@ -1,47 +1,51 @@
-import { describe, expect, it, vi, beforeEach } from "vitest";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import axios from "axios";
-import Post from "./post";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { api } from "@/lib/api";
 import { mockPost, mockUser, renderWithStore } from "@/test/test-utils";
+import Post from "./post";
 
-const toastMock = vi.fn();
+const toastMock = vi.fn<(arg: unknown) => void>();
 
-vi.mock("axios", () => ({
-  default: {
-    request: vi.fn(),
-  },
-}));
+vi.mock("@/lib/api", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/api")>();
+  return {
+    ...actual,
+    api: {
+      put: vi.fn(),
+      delete: vi.fn(),
+    },
+  };
+});
 
 vi.mock("@/hooks/use-toast", () => ({
-  toast: (...args: unknown[]) => toastMock(...args),
+  toast: (...args: [unknown]) => toastMock(...args),
 }));
 
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: vi.fn() }),
+  useRouter: () => ({ push: vi.fn<(path: string) => void>() }),
 }));
 
 vi.mock("next/image", () => ({
   default: (props: { src: string; alt: string; className?: string }) => (
-    // eslint-disable-next-line @next/next/no-img-element
     <img src={props.src} alt={props.alt} className={props.className} />
   ),
 }));
 
-const requestMock = vi.mocked(axios.request);
+const putMock = vi.mocked(api.put);
 
 describe("Post", () => {
   beforeEach(() => {
-    requestMock.mockReset();
+    putMock.mockReset();
     toastMock.mockReset();
   });
 
-  it("edits a post with a new image, updates content, and shows success toast", async () => {
+  it("edits a post with a new image, updates store and content, and revokes blob preview", async () => {
     const user = userEvent.setup();
     vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:updated-img");
-    requestMock.mockResolvedValueOnce({ data: { message: "success" } });
+    putMock.mockResolvedValueOnce({ data: { message: "success" } });
 
-    renderWithStore(<Post post={mockPost} />, {
+    const { store } = renderWithStore(<Post post={mockPost} />, {
       preloadedState: {
         auth: {
           userData: null,
@@ -51,7 +55,7 @@ describe("Post", () => {
           isLoading: false,
         },
         posts: {
-          allPosts: null,
+          allPosts: [mockPost],
           myPosts: null,
           isLoading: false,
           isError: false,
@@ -76,20 +80,15 @@ describe("Post", () => {
 
     await user.click(screen.getByRole("button", { name: "Save" }));
 
-    expect(await screen.findByText("Updated body")).toBeInTheDocument();
-    expect(screen.getByAltText("Updated body")).toHaveAttribute("src", "blob:updated-img");
+    await waitFor(() => {
+      expect(store.getState().posts.allPosts?.[0].body).toBe("Updated body");
+    });
 
-    const callArg = requestMock.mock.calls[0][0] as {
-      method: string;
-      url: string;
-      headers: { token: string | null };
-      data: FormData;
-    };
-    expect(callArg.method).toBe("put");
-    expect(callArg.url).toBe("https://linked-posts.routemisr.com/posts/post-1");
-    expect(callArg.headers.token).toBe("post-tok");
-    expect(callArg.data.get("body")).toBe("Updated body");
-    expect(callArg.data.get("image")).toBe(file);
+    const [url, data, config] = putMock.mock.calls[0];
+    expect(url).toBe("/posts/post-1");
+    expect((data as FormData).get("body")).toBe("Updated body");
+    expect((data as FormData).get("image")).toBe(file);
+    expect(config?.headers?.token).toBe("post-tok");
 
     expect(toastMock).toHaveBeenCalledWith({
       title: "Success",
@@ -98,11 +97,9 @@ describe("Post", () => {
     });
   });
 
-  it("handles edit cancel and update request error", async () => {
+  it("handles edit cancel and update error toast", async () => {
     const user = userEvent.setup();
-    const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
-    const err = new Error("update failed");
-    requestMock.mockRejectedValueOnce(err);
+    putMock.mockRejectedValueOnce(new Error("update failed"));
 
     renderWithStore(<Post post={{ ...mockPost, image: null }} />, {
       preloadedState: {
@@ -114,7 +111,7 @@ describe("Post", () => {
           isLoading: false,
         },
         posts: {
-          allPosts: null,
+          allPosts: [{ ...mockPost, image: null }],
           myPosts: null,
           isLoading: false,
           isError: false,
@@ -135,7 +132,12 @@ describe("Post", () => {
     await user.click(screen.getByText("Edit"));
     await user.click(screen.getByRole("button", { name: "Save" }));
 
-    await waitFor(() => expect(logSpy).toHaveBeenCalledWith(err));
-    logSpy.mockRestore();
+    await waitFor(() => {
+      expect(toastMock).toHaveBeenCalledWith({
+        title: "Error",
+        description: "update failed",
+        variant: "destructive",
+      });
+    });
   });
 });
